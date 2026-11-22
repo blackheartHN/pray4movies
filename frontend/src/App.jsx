@@ -1,9 +1,101 @@
 import { useEffect, useState } from 'react'
-import { Link, Route, Routes, useParams } from 'react-router-dom'
+import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import './App.css'
 
 const API_BASE_URL = 'http://localhost:5180'
 const genres = ['Action', 'Drama', 'Comedy', 'Sci-fi', 'Thriller', 'Fantasy']
+
+function SearchBox() {
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [suggestions, setSuggestions] = useState([])
+  const [isOpen, setIsOpen] = useState(false)
+
+  useEffect(() => {
+    const keyword = query.trim()
+    if (keyword.length < 2) {
+      setSuggestions([])
+      setIsOpen(false)
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      fetch(`${API_BASE_URL}/api/movies/search?keyword=${encodeURIComponent(keyword)}&page=1&limit=6`, {
+        signal: controller.signal,
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error('Search failed')
+          return response.json()
+        })
+        .then((data) => {
+          setSuggestions(data)
+          setIsOpen(true)
+        })
+        .catch((error) => {
+          if (error.name !== 'AbortError') {
+            setSuggestions([])
+            setIsOpen(false)
+          }
+        })
+    }, 300)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query])
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    const keyword = query.trim()
+    if (!keyword) return
+    setIsOpen(false)
+    navigate(`/search?q=${encodeURIComponent(keyword)}`)
+  }
+
+  return (
+    <div className="search-box">
+      <form onSubmit={handleSubmit} className="search-form">
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onFocus={() => suggestions.length > 0 && setIsOpen(true)}
+          onBlur={() => window.setTimeout(() => setIsOpen(false), 150)}
+          placeholder="Search movies..."
+          className="search-input"
+          aria-label="Search movies"
+        />
+        <button type="submit" className="search-button">Search</button>
+      </form>
+
+      {isOpen && (
+        <div className="search-dropdown">
+          {suggestions.length === 0 ? (
+            <div className="search-empty">No suggestions found</div>
+          ) : suggestions.map((movie) => (
+            <Link
+              key={movie.id}
+              to={`/movie/${movie.slug}`}
+              className="search-suggestion"
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              <div
+                className="suggestion-poster"
+                style={{ backgroundImage: `url(${movie.image || movie.posterUrl})` }}
+              />
+              <div className="suggestion-copy">
+                <strong>{movie.title}</strong>
+                <span>{movie.year} · {movie.genre}</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 function HomePage() {
   const [movies, setMovies] = useState([])
@@ -46,7 +138,8 @@ function HomePage() {
     )
   }
 
-  const displayedMovies = movies.length > 0 ? movies : []
+  const displayedMovies = movies
+  const noResults = displayedMovies.length === 0
 
   return (
     <div className="app-shell">
@@ -64,7 +157,7 @@ function HomePage() {
         </nav>
 
         <div className="topbar-actions">
-          <button className="ghost-btn">Search</button>
+          <SearchBox />
           <button className="primary-btn">Sign In</button>
         </div>
       </header>
@@ -115,12 +208,14 @@ function HomePage() {
           </div>
         </section>
 
-        {displayedMovies.length === 0 ? (
+        {noResults ? (
           <section className="section-block">
             <div className="section-head">
-              <h2>Continue watching</h2>
+              <h2>No results found</h2>
             </div>
-            <div style={{ color: '#d7d9ee', padding: '1rem 0' }}>No movies available right now.</div>
+            <div style={{ color: '#d7d9ee', padding: '1rem 0' }}>
+              No movies match your search criteria.
+            </div>
           </section>
         ) : (
           <section className="section-block">
@@ -342,12 +437,108 @@ function WatchPage() {
   )
 }
 
+function SearchResultsPage() {
+  const [searchParams] = useSearchParams()
+  const keyword = (searchParams.get('q') || '').trim()
+  const [results, setResults] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    if (!keyword) {
+      setResults([])
+      setIsLoading(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setIsLoading(true)
+
+    fetch(`${API_BASE_URL}/api/movies/search?keyword=${encodeURIComponent(keyword)}&page=1&limit=24`, {
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error('Search failed')
+        return response.json()
+      })
+      .then((data) => {
+        setResults(data)
+        setIsLoading(false)
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          setResults([])
+          setIsLoading(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [keyword])
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <Link to="/" className="brand-wrap">
+          <div className="brand-mark">P</div>
+          <span>PRAY4MOVIES</span>
+        </Link>
+        <div className="topbar-actions">
+          <SearchBox />
+        </div>
+      </header>
+
+      <main className="page-content">
+        <section className="section-block">
+          <div className="section-head">
+            <h1>Search results</h1>
+            {keyword && <span>“{keyword}”</span>}
+          </div>
+
+          {isLoading ? (
+            <div className="search-status">Searching...</div>
+          ) : results.length === 0 ? (
+            <div className="search-status">No movies found for “{keyword}”.</div>
+          ) : (
+            <div className="movie-grid">
+              {results.map((movie) => (
+                <article key={movie.id} className="movie-card">
+                  <Link to={`/movie/${movie.slug}`} className="movie-link">
+                    <div
+                      className="movie-poster"
+                      style={{ backgroundImage: `url(${movie.image || movie.posterUrl})` }}
+                    >
+                      <div className="movie-overlay">
+                        <span className="movie-genre">{movie.genre}</span>
+                        <span className="play-button">▶</span>
+                      </div>
+                    </div>
+                  </Link>
+                  <div className="movie-info">
+                    <div className="movie-topline">
+                      <h3>{movie.title}</h3>
+                      <span>{movie.rating}</span>
+                    </div>
+                    <div className="movie-meta">
+                      <span>{movie.year}</span>
+                      <span>{movie.length}</span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}
+
 function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/movie/:movieSlug" element={<MovieDetailPage />} />
       <Route path="/watch/:movieSlug" element={<WatchPage />} />
+      <Route path="/search" element={<SearchResultsPage />} />
     </Routes>
   )
 }

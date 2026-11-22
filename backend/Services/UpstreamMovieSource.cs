@@ -163,6 +163,35 @@ public class UpstreamMovieSource
         }
     }
 
+    public async Task<List<MovieDto>> SearchMoviesAsync(string keyword, int page = 1, int limit = 24)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return [];
+        }
+
+        page = Math.Max(page, 1);
+        limit = Math.Clamp(limit, 1, 50);
+
+        try
+        {
+            var encodedKeyword = Uri.EscapeDataString(keyword.Trim());
+            var endpoint = $"https://phimapi.com/v1/api/tim-kiem?keyword={encodedKeyword}&page={page}&limit={limit}";
+            var response = await _httpClient.GetAsync(endpoint);
+            if (!response.IsSuccessStatusCode)
+            {
+                return [];
+            }
+
+            var payload = await response.Content.ReadAsStringAsync();
+            return TryExtractMovies(payload);
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
     private static List<MovieDto> TryExtractMovies(string payload)
     {
         try

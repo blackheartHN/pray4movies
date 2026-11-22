@@ -40,6 +40,12 @@ app.MapGet("/api/movies/latest", async (int? page, UpstreamMovieSource upstreamM
     return TypedResults.Ok(movies);
 });
 
+app.MapGet("/api/movies/search", async (string? keyword, int? page, int? limit, UpstreamMovieSource upstreamMovieSource) =>
+{
+    var movies = await upstreamMovieSource.SearchMoviesAsync(keyword ?? string.Empty, page ?? 1, limit ?? 24);
+    return TypedResults.Ok(movies);
+});
+
 app.MapGet("/api/movies/{slug}", async Task<Results<Ok<MovieDetailDto>, NotFound>> (string slug, UpstreamMovieSource upstreamMovieSource) =>
 {
     var movie = await upstreamMovieSource.GetMovieDetailAsync(slug);

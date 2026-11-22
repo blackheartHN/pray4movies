@@ -1,5 +1,6 @@
 using backend.Models;
 using backend.Services;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,15 +30,22 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapGet("/api/movies", async (UpstreamMovieSource upstreamMovieSource) =>
 {
-    var movies = await upstreamMovieSource.GetMoviesAsync();
-    return Results.Ok(movies);
+    var movies = await upstreamMovieSource.GetLatestMoviesAsync();
+    return TypedResults.Ok(movies);
 });
 
-app.MapGet("/api/movies/{id}", async (string id, UpstreamMovieSource upstreamMovieSource) =>
+app.MapGet("/api/movies/latest", async (int? page, UpstreamMovieSource upstreamMovieSource) =>
 {
-    var movies = await upstreamMovieSource.GetMoviesAsync();
-    var movie = movies.FirstOrDefault(m => m.Id == id || m.Slug == id);
-    return movie is null ? Results.NotFound() : Results.Ok(movie);
+    var movies = await upstreamMovieSource.GetLatestMoviesAsync(page ?? 1);
+    return TypedResults.Ok(movies);
+});
+
+app.MapGet("/api/movies/{slug}", async Task<Results<Ok<MovieDetailDto>, NotFound>> (string slug, UpstreamMovieSource upstreamMovieSource) =>
+{
+    var movie = await upstreamMovieSource.GetMovieDetailAsync(slug);
+    return movie is null
+        ? TypedResults.NotFound()
+        : TypedResults.Ok(movie);
 });
 
 app.Run();

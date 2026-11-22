@@ -51,6 +51,118 @@ public class UpstreamMovieSource
         return GetFallbackMovies();
     }
 
+    public async Task<List<MovieDto>> GetLatestMoviesAsync(int page = 1)
+    {
+        try
+        {
+            var endpoint = $"https://phimapi.com/danh-sach/phim-moi-cap-nhat?page={page}";
+            var response = await _httpClient.GetAsync(endpoint);
+            if (response.IsSuccessStatusCode)
+            {
+                var payload = await response.Content.ReadAsStringAsync();
+                var movies = TryExtractMovies(payload);
+                if (movies.Count > 0)
+                {
+                    return movies;
+                }
+            }
+        }
+        catch
+        {
+            // Return the existing fallback data below if the upstream service is unavailable.
+        }
+
+        return [];
+    }
+
+    public async Task<MovieDetailDto?> GetMovieDetailAsync(string slug)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync($"https://phimapi.com/phim/{Uri.EscapeDataString(slug)}");
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var payload = await response.Content.ReadAsStringAsync();
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+
+            if (!root.TryGetProperty("movie", out var movie) || movie.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var title = GetString(movie, "name", "title", "origin_name") ?? "Untitled movie";
+            var movieSlug = GetString(movie, "slug") ?? slug;
+            var id = GetString(movie, "_id", "id") ?? movieSlug;
+            var originName = GetString(movie, "origin_name") ?? title;
+            var genre = GetCategoryName(movie) ?? GetString(movie, "type") ?? "Unknown";
+            var year = GetString(movie, "year") ?? "N/A";
+            var rating = GetNestedString(movie, "tmdb", "vote_average")
+                ?? GetNestedString(movie, "imdb", "vote_average")
+                ?? "N/A";
+            var length = GetString(movie, "time") ?? "N/A";
+            var thumbUrl = GetImageUrl(movie) ?? "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80";
+            var posterUrl = GetString(movie, "poster_url") ?? thumbUrl;
+            var description = GetString(movie, "content", "description", "overview") ?? title;
+            var cast = GetArrayStrings(movie, "actor", "actors", "cast");
+            var trailerUrl = GetString(movie, "trailer_url") ?? string.Empty;
+
+            var servers = new List<EpisodeServerDto>();
+            if (root.TryGetProperty("episodes", out var episodes) && episodes.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var server in episodes.EnumerateArray())
+                {
+                    var serverName = GetString(server, "server_name") ?? "Server";
+                    var serverEpisodes = new List<EpisodeDto>();
+
+                    if (server.TryGetProperty("server_data", out var serverData) && serverData.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var episode in serverData.EnumerateArray())
+                        {
+                            var episodeName = GetString(episode, "name") ?? "Episode";
+                            var episodeSlug = GetString(episode, "slug") ?? Slugify(episodeName);
+                            var embedUrl = GetString(episode, "link_embed") ?? string.Empty;
+                            var streamUrl = GetString(episode, "link_m3u8") ?? string.Empty;
+
+                            if (!string.IsNullOrWhiteSpace(embedUrl) || !string.IsNullOrWhiteSpace(streamUrl))
+                            {
+                                serverEpisodes.Add(new EpisodeDto(episodeName, episodeSlug, embedUrl, streamUrl));
+                            }
+                        }
+                    }
+
+                    if (serverEpisodes.Count > 0)
+                    {
+                        servers.Add(new EpisodeServerDto(serverName, serverEpisodes.ToArray()));
+                    }
+                }
+            }
+
+            return new MovieDetailDto(
+                id,
+                title,
+                movieSlug,
+                originName,
+                genre,
+                year,
+                rating,
+                length,
+                thumbUrl,
+                posterUrl,
+                description,
+                cast,
+                trailerUrl,
+                servers.ToArray());
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static List<MovieDto> TryExtractMovies(string payload)
     {
         try
@@ -162,21 +274,21 @@ public class UpstreamMovieSource
             ?? GetString(item, "created_at")
             ?? "N/A";
 
-        var rating = GetNestedString(item, "imdb", "vote_average")
+        var rating = GetNestedString(item, "tmdb", "vote_average")
+            ?? GetNestedString(item, "imdb", "vote_average")
             ?? GetString(item, "rating", "score", "vote_average")
             ?? "N/A";
 
         var length = GetString(item, "time", "duration", "episode_current", "movie_time")
             ?? "N/A";
 
-        var image = GetImageUrl(item)
-            ?? "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80";
+        var image = GetImageUrl(item) ?? string.Empty;
 
         var description = GetString(item, "description", "content", "overview", "summary", "short_description")
-            ?? $"A trending movie: {title}.";
+            ?? string.Empty;
 
-        var cast = GetArrayStrings(item, "cast", "actors", "dien_vien");
-        var safeCast = cast.Length > 0 ? cast : new[] { "Featured cast" };
+        var cast = GetArrayStrings(item, "cast", "actors", "dien_vien", "actor");
+        var safeCast = cast.Length > 0 ? cast : Array.Empty<string>();
 
         return new MovieDto(
             id,

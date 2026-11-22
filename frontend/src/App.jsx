@@ -3,70 +3,6 @@ import { Link, Route, Routes, useParams } from 'react-router-dom'
 import './App.css'
 
 const API_BASE_URL = 'http://localhost:5180'
-
-const fallbackMovies = [
-  {
-    id: 'the-last-frontier',
-    slug: 'the-last-frontier',
-    title: 'The Last Frontier',
-    year: '2025',
-    rating: '8.9',
-    length: '2h 18m',
-    genre: 'Sci-fi',
-    image:
-      'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80',
-    description:
-      'A rogue pilot and a disgraced scientist race across a frozen frontier to stop a weapon that can erase entire cities from the map.',
-    cast: ['Maya Chen', 'Julian Price', 'Ava Stone', 'Rafael Cruz'],
-    trailerUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-  },
-  {
-    id: 'night-signal',
-    slug: 'night-signal',
-    title: 'Night Signal',
-    year: '2024',
-    rating: '8.4',
-    length: '1h 52m',
-    genre: 'Thriller',
-    image:
-      'https://images.unsplash.com/photo-1513106580091-1d82408b8cd6?auto=format&fit=crop&w=900&q=80',
-    description:
-      'When a citywide signal failure leaves a journalist and a radio host chasing a pattern that predicts disasters before they happen, they uncover a cover-up at the core of the network.',
-    cast: ['Leah Brooks', 'Ibrahim Shah', 'Sofia Neri', 'Lucas Hart'],
-    trailerUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-  },
-  {
-    id: 'crimson-echo',
-    slug: 'crimson-echo',
-    title: 'Crimson Echo',
-    year: '2023',
-    rating: '9.1',
-    length: '2h 06m',
-    genre: 'Action',
-    image:
-      'https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?auto=format&fit=crop&w=900&q=80',
-    description:
-      'A retired operative returns to the city he once protected when a violent rebel faction begins stealing memory patterns from the state archive.',
-    cast: ['Nina Flores', 'Oscar Bell', 'Tara Quinn', 'Dante Moss'],
-    trailerUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-  },
-  {
-    id: 'midnight-circuit',
-    slug: 'midnight-circuit',
-    title: 'Midnight Circuit',
-    year: '2025',
-    rating: '8.7',
-    length: '1h 43m',
-    genre: 'Drama',
-    image:
-      'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80',
-    description:
-      'A gifted engineer reconnects with her childhood friend after a blackout exposes a hidden power grid built beneath the city by a forgotten generation.',
-    cast: ['Hannah Cole', 'Theo West', 'Lena Ortiz', 'Kai Martin'],
-    trailerUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-  },
-]
-
 const genres = ['Action', 'Drama', 'Comedy', 'Sci-fi', 'Thriller', 'Fantasy']
 
 function HomePage() {
@@ -74,7 +10,7 @@ function HomePage() {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/movies`)
+    fetch(`${API_BASE_URL}/api/movies/latest?page=1`)
       .then((response) => {
         if (!response.ok) {
           throw new Error('Failed to load movies')
@@ -149,10 +85,10 @@ function HomePage() {
               </div>
 
               <div className="cta-row">
-                <Link to={`/movie/${displayedMovies[0].id}`} className="primary-btn large">
+                <Link to={`/watch/${displayedMovies[0].slug}`} className="primary-btn large">
                   Watch now
                 </Link>
-                <Link to={`/movie/${displayedMovies[0].id}`} className="ghost-btn large">
+                <Link to={`/movie/${displayedMovies[0].slug}`} className="ghost-btn large">
                   More info
                 </Link>
               </div>
@@ -196,7 +132,7 @@ function HomePage() {
             <div className="movie-grid">
               {displayedMovies.map((movie) => (
                 <article key={movie.id} className="movie-card">
-                  <Link to={`/movie/${movie.id}`} className="movie-link">
+                  <Link to={`/movie/${movie.slug}`} className="movie-link">
                     <div
                       className="movie-poster"
                       style={{ backgroundImage: `url(${movie.image || movie.posterUrl})` }}
@@ -230,11 +166,12 @@ function HomePage() {
 }
 
 function MovieDetailPage() {
-  const { movieId } = useParams()
+  const { movieSlug } = useParams()
   const [movie, setMovie] = useState(null)
+  const [detailError, setDetailError] = useState('')
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/movies/${movieId}`)
+    fetch(`${API_BASE_URL}/api/movies/${movieSlug}`)
       .then((response) => {
         if (!response.ok) {
           throw new Error('Movie not found')
@@ -243,18 +180,18 @@ function MovieDetailPage() {
       })
       .then((data) => setMovie(data))
       .catch(() => {
-        const fallbackMovie = fallbackMovies.find(
-          (item) => item.id === movieId || item.slug === movieId,
-        )
-        setMovie(fallbackMovie ?? fallbackMovies[0])
+        setDetailError('Failed to load movie details')
+        setMovie(null)
       })
-  }, [movieId])
+  }, [movieSlug])
+
+  if (detailError) {
+    return <div className="detail-shell">{detailError}</div>
+  }
 
   if (!movie) {
     return <div className="detail-shell">Loading...</div>
   }
-
-  const similarMovies = fallbackMovies.filter((item) => item.id !== movie.id).slice(0, 3)
 
   return (
     <div className="detail-shell">
@@ -290,12 +227,12 @@ function MovieDetailPage() {
             <p>{movie.description}</p>
 
             <div className="cta-row">
-              <a href={movie.trailerUrl || 'https://www.youtube.com'} target="_blank" rel="noreferrer" className="primary-btn large">
+              <Link to={`/watch/${movie.slug}`} className="primary-btn large">
+                Watch now
+              </Link>
+              <a href={movie.trailerUrl || 'https://www.youtube.com'} target="_blank" rel="noreferrer" className="ghost-btn large">
                 Watch trailer
               </a>
-              <button className="ghost-btn large" type="button">
-                Add to list
-              </button>
             </div>
           </div>
         </section>
@@ -311,22 +248,95 @@ function MovieDetailPage() {
               ))}
             </div>
           </div>
-
-          <div className="detail-panel">
-            <h2>Similar movies</h2>
-            <div className="similar-list">
-              {similarMovies.map((item) => (
-                <Link key={item.id} to={`/movie/${item.id}`} className="similar-item">
-                  <img src={item.image} alt={item.title} />
-                  <div>
-                    <strong>{item.title}</strong>
-                    <span>{item.genre}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
         </section>
+      </main>
+    </div>
+  )
+}
+
+function WatchPage() {
+  const { movieSlug } = useParams()
+  const [movie, setMovie] = useState(null)
+  const [selectedEpisode, setSelectedEpisode] = useState(null)
+  const [watchError, setWatchError] = useState('')
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/movies/${movieSlug}`)
+      .then((response) => {
+        if (!response.ok) throw new Error('Movie not found')
+        return response.json()
+      })
+      .then((data) => {
+        setMovie(data)
+        const firstEpisode = data.servers?.[0]?.episodes?.[0] ?? null
+        setSelectedEpisode(firstEpisode)
+      })
+      .catch(() => {
+        setMovie(null)
+        setWatchError('Failed to load movie details')
+      })
+  }, [movieSlug])
+
+  if (watchError) {
+    return <div className="watch-shell"><div className="watch-status">{watchError}</div></div>
+  }
+
+  if (!movie) {
+    return <div className="watch-shell"><div className="watch-status">Loading player...</div></div>
+  }
+
+  return (
+    <div className="watch-shell">
+      <header className="topbar detail-topbar">
+        <Link to="/" className="brand-wrap detail-brand">
+          <div className="brand-mark">P</div>
+          <span>PRAY4MOVIES</span>
+        </Link>
+      </header>
+
+      <main className="watch-page">
+        <div className="watch-heading">
+          <div>
+            <span className="eyebrow">Now playing</span>
+            <h1>{movie.title}</h1>
+          </div>
+          <Link to={`/movie/${movieSlug}`} className="ghost-btn">Back to details</Link>
+        </div>
+
+        {selectedEpisode?.embedUrl ? (
+          <div className="video-frame">
+            <iframe
+              src={selectedEpisode.embedUrl}
+              title={`${movie.title} - ${selectedEpisode.name}`}
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <div className="watch-status">No playable episode is available.</div>
+        )}
+
+        {(movie.servers?.length ?? 0) > 0 && (
+          <section className="episode-panel">
+            {movie.servers.map((server) => (
+              <div key={server.name} className="episode-server">
+                <h2>{server.name}</h2>
+                <div className="episode-grid">
+                  {server.episodes.map((episode) => (
+                    <button
+                      key={`${server.name}-${episode.slug}`}
+                      type="button"
+                      className={`episode-button ${selectedEpisode?.slug === episode.slug ? 'active' : ''}`}
+                      onClick={() => setSelectedEpisode(episode)}
+                    >
+                      {episode.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
       </main>
     </div>
   )
@@ -336,7 +346,8 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="/movie/:movieId" element={<MovieDetailPage />} />
+      <Route path="/movie/:movieSlug" element={<MovieDetailPage />} />
+      <Route path="/watch/:movieSlug" element={<WatchPage />} />
     </Routes>
   )
 }

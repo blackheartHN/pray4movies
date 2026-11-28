@@ -40,6 +40,18 @@ app.MapGet("/api/movies/latest", async (int? page, UpstreamMovieSource upstreamM
     return TypedResults.Ok(movies);
 });
 
+app.MapGet("/api/categories", async (UpstreamMovieSource upstreamMovieSource) =>
+{
+    var categories = await upstreamMovieSource.GetCategoriesAsync();
+    return TypedResults.Ok(categories);
+});
+
+app.MapGet("/api/movies/category/{slug}", async (string slug, int? page, UpstreamMovieSource upstreamMovieSource) =>
+{
+    var movies = await upstreamMovieSource.GetMoviesByCategoryAsync(slug, page ?? 1);
+    return TypedResults.Ok(movies);
+});
+
 app.MapGet("/api/movies/search", async (string? keyword, int? page, int? limit, UpstreamMovieSource upstreamMovieSource) =>
 {
     var movies = await upstreamMovieSource.SearchMoviesAsync(keyword ?? string.Empty, page ?? 1, limit ?? 24);

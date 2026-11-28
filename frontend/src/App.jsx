@@ -4,12 +4,14 @@ import HomePage from './pages/HomePage'
 import MovieDetailPage from './pages/MovieDetailPage'
 import SearchResultsPage from './pages/SearchResultsPage'
 import WatchPage from './pages/WatchPage'
+import CategoryPage from './pages/CategoryPage'
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/search" element={<SearchResultsPage />} />
+      <Route path="/category/:categorySlug" element={<CategoryPage />} />
       <Route path="/movie/:movieSlug" element={<MovieDetailPage />} />
       <Route path="/watch/:movieSlug" element={<WatchPage />} />
     </Routes>

@@ -10,6 +10,14 @@ export function getLatestMovies(page = 1, signal) {
   return getJson(`/api/movies/latest?page=${page}`, signal)
 }
 
+export function getCategories(signal) {
+  return getJson('/api/categories', signal)
+}
+
+export function getMoviesByCategory(categorySlug, page = 1, signal) {
+  return getJson(`/api/movies/category/${encodeURIComponent(categorySlug)}?page=${page}`, signal)
+}
+
 export function getMovieDetail(movieSlug, signal) {
   return getJson(`/api/movies/${encodeURIComponent(movieSlug)}`, signal)
 }

@@ -24,14 +24,14 @@ export default function MovieDetailPage() {
   }, [movieSlug])
 
   if (detailError) {
-    return <div className="detail-shell"><SiteHeader compact /><div className="search-status">{detailError}</div></div>
+    return <div className="detail-shell"><SiteHeader /><div className="search-status">{detailError}</div></div>
   }
 
-  if (!movie) return <div className="detail-shell"><SiteHeader compact /><div className="search-status">Loading...</div></div>
+  if (!movie) return <div className="detail-shell"><SiteHeader /><div className="search-status">Loading...</div></div>
 
   return (
     <div className="detail-shell">
-      <SiteHeader compact />
+      <SiteHeader />
       <main className="movie-detail-page">
         <section
           className="detail-hero"

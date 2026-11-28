@@ -75,6 +75,59 @@ public class UpstreamMovieSource
         return [];
     }
 
+    public async Task<List<CategoryDto>> GetCategoriesAsync()
+    {
+        try
+        {
+            using var response = await _httpClient.GetAsync("https://phimapi.com/the-loai");
+            if (!response.IsSuccessStatusCode) return [];
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = document.RootElement;
+            var items = root;
+            if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object)
+                items = data;
+            if (items.TryGetProperty("items", out var categoryItems) && categoryItems.ValueKind == JsonValueKind.Array)
+            {
+                return categoryItems.EnumerateArray()
+                    .Where(item => item.ValueKind == JsonValueKind.Object)
+                    .Select(item => new CategoryDto(
+                        GetString(item, "_id", "id") ?? GetString(item, "slug") ?? string.Empty,
+                        GetString(item, "name") ?? string.Empty,
+                        GetString(item, "slug") ?? string.Empty))
+                    .Where(category => !string.IsNullOrWhiteSpace(category.Name) && !string.IsNullOrWhiteSpace(category.Slug))
+                    .ToList();
+            }
+
+            return [];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    public async Task<MoviePageDto> GetMoviesByCategoryAsync(string slug, int page = 1)
+    {
+        page = Math.Max(page, 1);
+        try
+        {
+            var safeSlug = Uri.EscapeDataString(slug.Trim());
+            using var response = await _httpClient.GetAsync($"https://phimapi.com/v1/api/the-loai/{safeSlug}?page={page}");
+            if (response.IsSuccessStatusCode)
+            {
+                var payload = await response.Content.ReadAsStringAsync();
+                return TryExtractMoviePage(payload, page);
+            }
+        }
+        catch
+        {
+            // Return an empty page when the upstream service is unavailable.
+        }
+
+        return new MoviePageDto([], 0, page, 1);
+    }
+
     public async Task<MovieDetailDto?> GetMovieDetailAsync(string slug)
     {
         try
@@ -228,6 +281,48 @@ public class UpstreamMovieSource
         }
     }
 
+    private static MoviePageDto TryExtractMoviePage(string payload, int requestedPage)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            var items = TryExtractMovies(payload).ToArray();
+            var pagination = FindPagination(root);
+            var totalItems = ReadInt(pagination, "totalItems") ?? items.Length;
+            var currentPage = ReadInt(pagination, "currentPage") ?? requestedPage;
+            var pageSize = ReadInt(pagination, "totalItemsPerPage") ?? Math.Max(items.Length, 1);
+            var totalPages = ReadInt(pagination, "totalPages")
+                ?? (int)Math.Ceiling(totalItems / (double)Math.Max(pageSize, 1));
+
+            return new MoviePageDto(items, totalItems, currentPage, Math.Max(totalPages, 1));
+        }
+        catch
+        {
+            return new MoviePageDto([], 0, requestedPage, 1);
+        }
+    }
+
+    private static JsonElement? FindPagination(JsonElement root)
+    {
+        if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
+            && data.TryGetProperty("params", out var parameters) && parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("pagination", out var nested) && nested.ValueKind == JsonValueKind.Object)
+            return nested;
+
+        if (root.TryGetProperty("pagination", out var pagination) && pagination.ValueKind == JsonValueKind.Object)
+            return pagination;
+
+        return null;
+    }
+
+    private static int? ReadInt(JsonElement? element, string propertyName)
+    {
+        if (element is null || element.Value.ValueKind != JsonValueKind.Object
+            || !element.Value.TryGetProperty(propertyName, out var property)) return null;
+        return property.ValueKind == JsonValueKind.Number && property.TryGetInt32(out var number) ? number : null;
+    }
+
     private static JsonElement? FindMovieCollection(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Object)
@@ -329,7 +424,8 @@ public class UpstreamMovieSource
             length,
             image,
             description,
-            safeCast);
+            safeCast,
+            GetString(item, "origin_name") ?? string.Empty);
     }
 
     private static string? GetString(JsonElement element, params string[] keys)

@@ -2,13 +2,21 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MovieCard from '../components/MovieCard'
 import SiteHeader from '../components/SiteHeader'
-import { getLatestMovies } from '../services/movieApi'
+import { getCategories, getLatestMovies } from '../services/movieApi'
 import './HomePage.css'
 
-const genres = ['Action', 'Drama', 'Comedy', 'Sci-fi', 'Thriller', 'Fantasy']
+const popularGenresFallback = [
+  { slug: 'hanh-dong', name: 'Hành Động' },
+  { slug: 'tinh-cam', name: 'Tình Cảm' },
+  { slug: 'hai-huoc', name: 'Hài Hước' },
+  { slug: 'kinh-di', name: 'Kinh Dị' },
+  { slug: 'vien-tuong', name: 'Viễn Tưởng' },
+  { slug: 'phieu-luu', name: 'Phiêu Lưu' },
+]
 
 export default function HomePage() {
   const [movies, setMovies] = useState([])
+  const [categories, setCategories] = useState([])
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -22,8 +30,20 @@ export default function HomePage() {
       })
       .finally(() => setIsLoading(false))
 
+    getCategories(controller.signal)
+      .then(setCategories)
+      .catch((error) => {
+        if (error.name !== 'AbortError') setCategories([])
+      })
+
     return () => controller.abort()
   }, [])
+
+  const categoriesBySlug = new Map(categories.map((category) => [category.slug, category]))
+  const popularGenres = popularGenresFallback.map((fallback) => ({
+    ...fallback,
+    ...categoriesBySlug.get(fallback.slug),
+  }))
 
   if (isLoading) {
     return (
@@ -76,11 +96,13 @@ export default function HomePage() {
         <section className="section-block">
           <div className="section-head">
             <h2>Popular genres</h2>
-            <Link to="/">View all</Link>
           </div>
           <div className="genre-row">
-            {genres.map((genre) => (
-              <button key={genre} className="genre-pill" type="button">{genre}</button>
+            {popularGenres.map((genre) => (
+              <Link key={genre.slug} className="genre-pill" to={`/category/${genre.slug}`}>
+                <span>{genre.name}</span>
+                <small>Browse films <span aria-hidden="true">›</span></small>
+              </Link>
             ))}
           </div>
         </section>

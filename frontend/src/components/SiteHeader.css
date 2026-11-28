@@ -9,11 +9,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
-  background: rgba(9, 9, 15, 0.72);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(18px);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  transition: background .22s ease, border-color .22s ease, box-shadow .22s ease, backdrop-filter .22s ease;
+}
+
+.topbar.is-scrolled {
+  border-color: rgba(45, 212, 191, 0.2);
+  background: rgba(7, 16, 33, 0.84);
+  box-shadow: 0 14px 38px rgba(1, 8, 22, 0.46), inset 0 1px rgba(148, 226, 255, .04);
+  backdrop-filter: blur(20px);
 }
 
 .brand-wrap,
@@ -34,9 +42,10 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #ef4444, #f59e0b);
-  color: white;
-  box-shadow: 0 12px 32px rgba(239, 68, 68, 0.35);
+  border: 1px solid rgba(94, 234, 212, .38);
+  background: linear-gradient(135deg, #0f766e, #155e75 52%, #1e3a8a);
+  color: #ccfbf1;
+  box-shadow: 0 0 22px rgba(45, 212, 191, 0.2);
 }
 
 .nav {
@@ -49,6 +58,26 @@
 .nav a,
 .movie-link { color: inherit; text-decoration: none; }
 
+.nav a { transition: color .18s ease; }
+.nav a:hover { color: #5eead4; }
+
+.nav-menu-wrap { position: relative; }
+.nav-menu-trigger { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; border: 0; background: transparent; color: inherit; font-weight: 600; cursor: pointer; transition: color .18s ease; }
+.nav-menu-trigger:hover, .nav-menu-trigger.active { color: #5eead4; }
+.nav-menu-chevron { display: inline-block; width: 0; height: 0; margin-left: 1px; border-top: 5px solid rgba(255,255,255,.75); border-right: 4px solid transparent; border-left: 4px solid transparent; transition: border-top-color .18s ease; }
+.nav-menu-trigger:hover .nav-menu-chevron { border-top-color: #5eead4; }
+
+.genre-dropdown { position: absolute; z-index: 200; top: calc(100% + 14px); left: 50%; width: min(420px, calc(100vw - 28px)); overflow: hidden; transform: translateX(-50%); border: 1px solid rgba(45,212,191,.34); border-radius: 16px; background: linear-gradient(155deg, rgba(17,28,50,.98), rgba(8,14,27,.98)); box-shadow: 0 22px 60px rgba(0,0,0,.55), 0 0 24px rgba(45,212,191,.07); backdrop-filter: blur(20px); color: #e2e8f0; }
+.genre-search-wrap { display: flex; align-items: center; gap: 9px; margin: 12px; padding: 0 12px; min-height: 42px; border: 1px solid rgba(94,234,212,.28); border-radius: 10px; background: rgba(7,14,27,.8); color: #5eead4; }
+.genre-search-wrap:focus-within { border-color: rgba(94,234,212,.75); box-shadow: 0 0 0 3px rgba(45,212,191,.1); }
+.genre-search-icon { font-size: 1.25rem; line-height: 1; }
+.genre-search-wrap input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #f8fafc; font: inherit; font-size: .85rem; }
+.genre-search-wrap input::placeholder { color: #8492a8; }
+.genre-dropdown-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; max-height: min(360px, 58vh); overflow-y: auto; padding: 0 8px 10px; scrollbar-color: rgba(45,212,191,.45) transparent; scrollbar-width: thin; }
+.genre-dropdown-list a { min-width: 0; min-height: 38px; display: flex; align-items: center; overflow: hidden; padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; color: #cbd5e1; font-size: .78rem; line-height: 1.2; text-overflow: ellipsis; white-space: normal; text-decoration: none; transition: .16s ease; }
+.genre-dropdown-list a:hover { border-color: rgba(45,212,191,.22); background: rgba(45,212,191,.08); color: #99f6e4; }
+.genre-dropdown-message { grid-column: 1/-1; margin: 0; padding: 14px 8px; color: #94a3b8; text-align: center; font-size: .82rem; }
+
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -60,4 +89,5 @@
   .topbar { top: 8px; flex-wrap: wrap; justify-content: center; padding: 10px 12px; }
   .nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; }
   .topbar-actions { width: 100%; justify-content: center; }
+  .genre-dropdown { left: 50%; }
 }

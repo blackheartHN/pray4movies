@@ -1,10 +1,67 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import SearchBox from './SearchBox'
+import { getCategories } from '../services/movieApi'
 import './SiteHeader.css'
 
 export default function SiteHeader({ compact = false }) {
+  const menuRef = useRef(null)
+  const [categories, setCategories] = useState([])
+  const [categoriesLoading, setCategoriesLoading] = useState(true)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [genreQuery, setGenreQuery] = useState('')
+  const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 24)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getCategories(controller.signal)
+      .then(setCategories)
+      .catch((error) => {
+        if (error.name !== 'AbortError') setCategories([])
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCategoriesLoading(false)
+      })
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 24)
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [])
+
+  useEffect(() => {
+    if (!categoriesOpen) return undefined
+
+    const closeOnOutsideClick = (event) => {
+      if (!menuRef.current?.contains(event.target)) setCategoriesOpen(false)
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setCategoriesOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [categoriesOpen])
+
+  const filteredCategories = useMemo(() => {
+    const query = genreQuery.trim().toLocaleLowerCase()
+    if (!query) return categories
+    return categories.filter((category) => category.name.toLocaleLowerCase().includes(query))
+  }, [categories, genreQuery])
+
+  const closeCategories = () => {
+    setCategoriesOpen(false)
+    setGenreQuery('')
+  }
+
   return (
-    <header className={`topbar${compact ? ' detail-topbar' : ''}`}>
+    <header className={`topbar${compact ? ' detail-topbar' : ''}${isScrolled ? ' is-scrolled' : ''}`}>
       <Link to="/" className="brand-wrap">
         <div className="brand-mark">P</div>
         <span>PRAY4MOVIES</span>
@@ -13,15 +70,50 @@ export default function SiteHeader({ compact = false }) {
       {!compact && (
         <nav className="nav">
           <Link to="/">Home</Link>
-          <Link to="/">Movies</Link>
-          <Link to="/">Series</Link>
-          <Link to="/">New & Popular</Link>
+          <div className="nav-menu-wrap" ref={menuRef}>
+            <button
+              className={`nav-menu-trigger${categoriesOpen ? ' active' : ''}`}
+              type="button"
+              aria-expanded={categoriesOpen}
+              aria-controls="genre-dropdown"
+              onClick={() => setCategoriesOpen((open) => !open)}
+            >
+              Categories <span className="nav-menu-chevron" aria-hidden="true" />
+            </button>
+            {categoriesOpen && (
+              <div className="genre-dropdown" id="genre-dropdown">
+                <label className="genre-search-wrap">
+                  <span className="genre-search-icon" aria-hidden="true">⌕</span>
+                  <input
+                    autoFocus
+                    type="search"
+                    value={genreQuery}
+                    onChange={(event) => setGenreQuery(event.target.value)}
+                    placeholder="Search genres..."
+                    aria-label="Search genres"
+                  />
+                </label>
+                <div className="genre-dropdown-list">
+                  {categoriesLoading ? (
+                    <p className="genre-dropdown-message">Loading genres...</p>
+                  ) : filteredCategories.length > 0 ? (
+                    filteredCategories.map((category) => (
+                      <Link key={category.slug} to={`/category/${category.slug}`} onClick={closeCategories}>
+                        {category.name}
+                      </Link>
+                    ))
+                  ) : (
+                    <p className="genre-dropdown-message">No genres found.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </nav>
       )}
 
       <div className="topbar-actions">
         <SearchBox />
-        {!compact && <button className="primary-btn">Sign In</button>}
       </div>
     </header>
   )

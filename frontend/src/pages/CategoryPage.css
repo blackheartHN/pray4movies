@@ -1,0 +1,31 @@
+.category-page { min-height: calc(100vh - 100px); }
+.category-heading { align-items: end; padding: 12px 0 18px; border-bottom: 1px solid rgba(148,163,184,.12); }
+.category-heading h1 { margin: 6px 0 5px; color: #fff; font-size: clamp(2rem,4vw,3.3rem); line-height: 1; letter-spacing: -.04em; }
+.category-heading p { margin: 0; color: #94a3b8; font-size: .9rem; }
+.category-back-link { color: #facc15; text-decoration: none; font-size: .8rem; font-weight: 800; }
+.category-back-link:hover { color: #fef08a; }
+.category-tag { padding: 7px 11px; border: 1px solid rgba(250,204,21,.26); border-radius: 999px; background: rgba(250,204,21,.08); color: #fde68a; font-size: .68rem; font-weight: 900; letter-spacing: .12em; }
+.category-movie-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 24px 18px; padding-top: 22px; }
+.category-movie { min-width: 0; }
+.category-movie-link { display: block; min-width: 0; color: inherit; text-decoration: none; }
+.category-movie-poster { width: 100%; aspect-ratio: 2/3; overflow: hidden; border: 1px solid rgba(255,255,255,.08); border-radius: 9px; background: #151a27; transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.category-movie-poster img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.category-movie-link:hover .category-movie-poster { transform: translateY(-3px); border-color: rgba(250,204,21,.56); box-shadow: 0 10px 24px rgba(0,0,0,.36), 0 0 18px rgba(250,204,21,.1); }
+.category-movie-link:hover .category-movie-poster img { transform: scale(1.035); }
+.category-movie-title { margin: 9px 0 0; overflow: hidden; color: #f8fafc; font-size: .9rem; font-weight: 800; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.category-movie-title, .category-movie-original { text-align: center; }
+.category-movie-link:hover .category-movie-title { color: #facc15; }
+.category-movie-original { margin: 3px 0 0; overflow: hidden; color: #94a3b8; font-size: .72rem; font-weight: 400; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.category-movie-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 10px; margin-top: 6px; color: #cbd5e1; font-size: .68rem; line-height: 1.3; text-align: center; }
+.category-movie-meta span + span::before { content: '·'; margin-right: 10px; color: #64748b; }
+.category-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 28px 0 12px; color: #cbd5e1; font-size: .85rem; }
+.category-page-numbers { display: flex; align-items: center; gap: 6px; }
+.category-pagination button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(45,212,191,.42); border-radius: 10px; background: #111c32; color: #cbd5e1; font-weight: 800; cursor: pointer; transition: .18s ease; }
+.category-pagination .category-page-arrow { border-color: rgba(45,212,191,.5); background: #101b30; color: #99f6e4; font-size: 1.15rem; }
+.category-pagination button:hover:not(:disabled) { border-color: rgba(45,212,191,.9); background: #172640; color: #f8fafc; }
+.category-pagination .category-page-number.active { border-color: #facc15; background: #111c32; color: #fff; box-shadow: 0 0 0 1px rgba(250,204,21,.15), 0 0 14px rgba(250,204,21,.08); }
+.category-pagination button:disabled { opacity: .38; cursor: not-allowed; }
+.category-page-ellipsis { width: 22px; color: #94a3b8; text-align: center; }
+@media (max-width: 980px) { .category-movie-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 22px 16px; } }
+@media (max-width: 640px) { .category-movie-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px 12px; } .category-movie-title { font-size: .8rem; } .category-movie-original { font-size: .68rem; } .category-movie-meta { font-size: .64rem; } .category-pagination { gap: 7px; } .category-page-numbers { gap: 4px; } .category-pagination button { width: 34px; height: 36px; } .category-page-ellipsis { width: 14px; } }
+@media (max-width: 430px) { .category-movie-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 14px; } }

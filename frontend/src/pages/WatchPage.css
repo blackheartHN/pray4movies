@@ -9,5 +9,5 @@
 .episode-server h2 { margin:0 0 14px; font-size:1.15rem; }
 .episode-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:10px; }
 .episode-button { min-height:44px; border:1px solid rgba(255,255,255,.09); border-radius:10px; background:rgba(255,255,255,.04); color:white; cursor:pointer; }
-.episode-button.active { border-color:rgba(249,115,22,.9); background:linear-gradient(135deg,rgba(239,68,68,.9),rgba(249,115,22,.9)); }
+.episode-button.active { border-color:rgba(250,204,21,.9); background:linear-gradient(135deg,#fef08a,#facc15 58%,#eab308); color:#111827; font-weight:800; }
 @media (max-width:640px){.watch-heading{align-items:start;flex-direction:column}.watch-heading h1{font-size:2rem}.video-frame{border-radius:12px}}

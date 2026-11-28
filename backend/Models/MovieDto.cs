@@ -10,4 +10,5 @@ public record MovieDto(
     string Length,
     string Image,
     string Description,
-    string[] Cast);
+    string[] Cast,
+    string OriginName = "");

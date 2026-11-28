@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import MovieCard from '../components/MovieCard'
 import SiteHeader from '../components/SiteHeader'
 import { getLatestMovies } from '../services/movieApi'
+import './HomePage.css'
 
 const genres = ['Action', 'Drama', 'Comedy', 'Sci-fi', 'Thriller', 'Fantasy']
 

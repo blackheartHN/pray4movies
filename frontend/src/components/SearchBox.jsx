@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { searchMovies } from '../services/movieApi'
+import './SearchBox.css'
 
 export default function SearchBox() {
   const navigate = useNavigate()

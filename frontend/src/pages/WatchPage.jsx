@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import SiteHeader from '../components/SiteHeader'
 import { getMovieDetail } from '../services/movieApi'
+import './WatchPage.css'
 
 export default function WatchPage() {
   const { movieSlug } = useParams()

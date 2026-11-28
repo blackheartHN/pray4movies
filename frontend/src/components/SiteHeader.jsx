@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import SearchBox from './SearchBox'
+import './SiteHeader.css'
 
 export default function SiteHeader({ compact = false }) {
   return (

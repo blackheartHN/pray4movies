@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import MovieCard from '../components/MovieCard'
 import SiteHeader from '../components/SiteHeader'
 import { searchMovies } from '../services/movieApi'
+import './SearchResultsPage.css'
 
 export default function SearchResultsPage() {
   const [searchParams] = useSearchParams()

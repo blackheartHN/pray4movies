@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import MovieCard from '../components/MovieCard'
+import CategoryMovieCard from '../components/CategoryMovieCard'
 import SiteHeader from '../components/SiteHeader'
-import { getCategories, getLatestMovies } from '../services/movieApi'
+import { getCategories, getCountries, getLatestMovies, getSeriesMovies, getSingleMovies } from '../services/movieApi'
 import './HomePage.css'
 
 const popularGenresFallback = [
@@ -13,10 +13,92 @@ const popularGenresFallback = [
   { slug: 'vien-tuong', name: 'Viễn Tưởng' },
   { slug: 'phieu-luu', name: 'Phiêu Lưu' },
 ]
+const featuredCountriesFallback = [
+  { slug: 'han-quoc', name: 'South Korea' },
+  { slug: 'nhat-ban', name: 'Japan' },
+  { slug: 'trung-quoc', name: 'China' },
+  { slug: 'viet-nam', name: 'Vietnam' },
+  { slug: 'hong-kong', name: 'Hong Kong' },
+  { slug: 'thai-lan', name: 'Thailand' },
+]
+
+function scrollLatestMovies(track, direction) {
+  if (!track) return
+  const firstMovie = track.querySelector('.category-movie')
+  if (!firstMovie) return
+
+  const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 0
+  const step = firstMovie.getBoundingClientRect().width + gap
+  const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - step / 2
+
+  if (direction > 0 && atEnd) {
+    track.scrollTo({ left: 0, behavior: 'smooth' })
+  } else if (direction < 0 && track.scrollLeft <= step / 2) {
+    track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' })
+  } else {
+    track.scrollBy({ left: step * direction, behavior: 'smooth' })
+  }
+}
+
+function LatestMoviesCarousel({ movies }) {
+  const trackRef = useRef(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  function updateNavigation() {
+    const track = trackRef.current
+    if (!track) return
+    const maxScroll = track.scrollWidth - track.clientWidth
+    setCanScrollLeft(track.scrollLeft > 2)
+    setCanScrollRight(track.scrollLeft < maxScroll - 2)
+  }
+
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return undefined
+
+    updateNavigation()
+    track.addEventListener('scroll', updateNavigation, { passive: true })
+    window.addEventListener('resize', updateNavigation)
+    const resizeObserver = new ResizeObserver(updateNavigation)
+    resizeObserver.observe(track)
+
+    return () => {
+      track.removeEventListener('scroll', updateNavigation)
+      window.removeEventListener('resize', updateNavigation)
+      resizeObserver.disconnect()
+    }
+  }, [movies.length])
+
+  return (
+    <div className="latest-carousel">
+      <div className="latest-movie-track" ref={trackRef} onScroll={updateNavigation}>
+        {movies.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} />)}
+      </div>
+      <div className="latest-carousel-controls" aria-label="Latest movie navigation">
+        {canScrollLeft && (
+          <button className="latest-carousel-arrow latest-carousel-arrow--left" type="button" aria-label="Previous movies" onClick={() => scrollLatestMovies(trackRef.current, -1)}>
+            <span aria-hidden="true">←</span>
+          </button>
+        )}
+        {canScrollRight && (
+          <button className="latest-carousel-arrow latest-carousel-arrow--right" type="button" aria-label="Next movies" onClick={() => scrollLatestMovies(trackRef.current, 1)}>
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export default function HomePage() {
   const [movies, setMovies] = useState([])
   const [categories, setCategories] = useState([])
+  const [countries, setCountries] = useState([])
+  const [seriesMovies, setSeriesMovies] = useState([])
+  const [singleMovies, setSingleMovies] = useState([])
+  const [isSeriesLoading, setIsSeriesLoading] = useState(true)
+  const [isSingleLoading, setIsSingleLoading] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -36,6 +118,30 @@ export default function HomePage() {
         if (error.name !== 'AbortError') setCategories([])
       })
 
+    getCountries(controller.signal)
+      .then(setCountries)
+      .catch((error) => {
+        if (error.name !== 'AbortError') setCountries([])
+      })
+
+    getSingleMovies(1, controller.signal)
+      .then((data) => setSingleMovies(data.items || []))
+      .catch((error) => {
+        if (error.name !== 'AbortError') setSingleMovies([])
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsSingleLoading(false)
+      })
+
+    getSeriesMovies(1, controller.signal)
+      .then((data) => setSeriesMovies(data.items || []))
+      .catch((error) => {
+        if (error.name !== 'AbortError') setSeriesMovies([])
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsSeriesLoading(false)
+      })
+
     return () => controller.abort()
   }, [])
 
@@ -44,10 +150,15 @@ export default function HomePage() {
     ...fallback,
     ...categoriesBySlug.get(fallback.slug),
   }))
+  const countriesBySlug = new Map(countries.map((country) => [country.slug, country]))
+  const featuredCountries = featuredCountriesFallback.map((fallback) => ({
+    ...fallback,
+    ...countriesBySlug.get(fallback.slug),
+  }))
 
   if (isLoading) {
     return (
-      <div className="app-shell">
+      <div className="app-shell home-shell">
         <SiteHeader />
         <main className="page-content">
           <div className="search-status">Loading movies...</div>
@@ -57,13 +168,13 @@ export default function HomePage() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell home-shell">
       <SiteHeader />
       <main className="page-content">
         {movies.length > 0 && (
           <section
             className="hero-panel"
-            style={{ backgroundImage: `url(${movies[0].image || movies[0].posterUrl})` }}
+            style={{ backgroundImage: `url(${movies[0].backdropUrl || movies[0].image || movies[0].posterUrl})` }}
           >
             <div className="hero-overlay" />
             <div className="hero-copy">
@@ -107,18 +218,55 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="section-block">
+        <section className="section-block latest-section">
           <div className="section-head">
             <h2>Latest movies</h2>
-            <Link to="/">View all</Link>
           </div>
 
           {movies.length === 0 ? (
             <div className="search-status">No movies available right now.</div>
           ) : (
-            <div className="movie-rail">
-              {movies.map((movie) => <MovieCard key={movie.id} movie={movie} />)}
-            </div>
+            <LatestMoviesCarousel movies={movies} />
+          )}
+        </section>
+
+        <section className="section-block country-section">
+          <div className="section-head">
+            <h2>Explore by country</h2>
+          </div>
+          <div className="country-row">
+            {featuredCountries.map((country) => (
+              <Link key={country.slug} className="country-pill" to={`/country/${country.slug}`}>
+                <span>{country.name}</span>
+                <small>Explore films <span aria-hidden="true">›</span></small>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section className="section-block movie-type-section">
+          <div className="section-head">
+            <h2>Phim Lẻ</h2>
+          </div>
+          {isSingleLoading ? (
+            <div className="search-status">Loading movies...</div>
+          ) : singleMovies.length === 0 ? (
+            <div className="search-status">No movies available right now.</div>
+          ) : (
+            <LatestMoviesCarousel movies={singleMovies} />
+          )}
+        </section>
+
+        <section className="section-block movie-type-section">
+          <div className="section-head">
+            <h2>Phim Bộ</h2>
+          </div>
+          {isSeriesLoading ? (
+            <div className="search-status">Loading series...</div>
+          ) : seriesMovies.length === 0 ? (
+            <div className="search-status">No series available right now.</div>
+          ) : (
+            <LatestMoviesCarousel movies={seriesMovies} />
           )}
         </section>
       </main>

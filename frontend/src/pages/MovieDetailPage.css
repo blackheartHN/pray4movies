@@ -1,7 +1,7 @@
 .reference-detail-shell { min-height: 100vh; overflow: hidden; padding-bottom: 72px; color: #cbd5e1; background: radial-gradient(ellipse at 50% 0, rgba(250,204,21,.08), transparent 36%), #0a0a0f; }
 .detail-shell { min-height: 100vh; color: #cbd5e1; background: #0a0a0f; }
-.reference-detail-page { width: min(1440px, 100%); margin: 0 auto; }
-.reference-detail-banner { position: relative; height: clamp(360px, 48vw, 620px); background-size: cover; background-position: center 28%; }
+.reference-detail-page { width: 100%; max-width: none; margin: 0 auto; }
+.reference-detail-banner { position: relative; height: clamp(360px, 48vw, 620px); background-size: cover; background-repeat: no-repeat; background-position: center 32%; }
 .reference-detail-banner-fade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,15,.86), rgba(10,10,15,.08) 76%), linear-gradient(0deg, #0a0a0f 0%, rgba(10,10,15,.72) 23%, transparent 72%); }
 .reference-detail-content { position: relative; margin-top: -86px; padding: 30px 0 0; border-radius: 28px 28px 0 0; background: linear-gradient(180deg, rgba(10,10,15,.96), #0a0a0f 220px); }
 .reference-detail-grid { width: min(1280px, calc(100% - 40px)); margin: 0 auto; display: grid; grid-template-columns: 260px minmax(0,1fr); align-items: start; gap: 36px; }

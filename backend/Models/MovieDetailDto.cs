@@ -24,4 +24,5 @@ public sealed record MovieDetailDto(
     string Description,
     string[] Cast,
     string TrailerUrl,
-    EpisodeServerDto[] Servers);
+    EpisodeServerDto[] Servers,
+    string BackdropUrl = "");

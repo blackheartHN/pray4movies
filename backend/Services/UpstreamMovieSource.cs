@@ -107,6 +107,38 @@ public class UpstreamMovieSource
         }
     }
 
+    public async Task<List<CountryDto>> GetCountriesAsync()
+    {
+        try
+        {
+            using var response = await _httpClient.GetAsync("https://phimapi.com/quoc-gia");
+            if (!response.IsSuccessStatusCode) return [];
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = document.RootElement;
+            var items = root;
+            if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object)
+                items = data;
+            if (items.TryGetProperty("items", out var countryItems) && countryItems.ValueKind == JsonValueKind.Array)
+            {
+                return countryItems.EnumerateArray()
+                    .Where(item => item.ValueKind == JsonValueKind.Object)
+                    .Select(item => new CountryDto(
+                        GetString(item, "_id", "id") ?? GetString(item, "slug") ?? string.Empty,
+                        GetString(item, "name") ?? string.Empty,
+                        GetString(item, "slug") ?? string.Empty))
+                    .Where(country => !string.IsNullOrWhiteSpace(country.Name) && !string.IsNullOrWhiteSpace(country.Slug))
+                    .ToList();
+            }
+
+            return [];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
     public async Task<MoviePageDto> GetMoviesByCategoryAsync(string slug, int page = 1)
     {
         page = Math.Max(page, 1);
@@ -114,6 +146,50 @@ public class UpstreamMovieSource
         {
             var safeSlug = Uri.EscapeDataString(slug.Trim());
             using var response = await _httpClient.GetAsync($"https://phimapi.com/v1/api/the-loai/{safeSlug}?page={page}");
+            if (response.IsSuccessStatusCode)
+            {
+                var payload = await response.Content.ReadAsStringAsync();
+                return TryExtractMoviePage(payload, page);
+            }
+        }
+        catch
+        {
+            // Return an empty page when the upstream service is unavailable.
+        }
+
+        return new MoviePageDto([], 0, page, 1);
+    }
+
+    public async Task<MoviePageDto> GetMoviesByCountryAsync(string slug, int page = 1)
+    {
+        page = Math.Max(page, 1);
+        try
+        {
+            var safeSlug = Uri.EscapeDataString(slug.Trim());
+            using var response = await _httpClient.GetAsync($"https://phimapi.com/v1/api/quoc-gia/{safeSlug}?page={page}");
+            if (response.IsSuccessStatusCode)
+            {
+                var payload = await response.Content.ReadAsStringAsync();
+                return TryExtractMoviePage(payload, page);
+            }
+        }
+        catch
+        {
+            // Return an empty page when the upstream service is unavailable.
+        }
+
+        return new MoviePageDto([], 0, page, 1);
+    }
+
+    public async Task<MoviePageDto> GetMoviesByTypeAsync(string type, int page = 1)
+    {
+        page = Math.Max(page, 1);
+        if (type is not ("phim-bo" or "phim-le"))
+            return new MoviePageDto([], 0, page, 1);
+
+        try
+        {
+            using var response = await _httpClient.GetAsync($"https://phimapi.com/danh-sach/{type}?page={page}");
             if (response.IsSuccessStatusCode)
             {
                 var payload = await response.Content.ReadAsStringAsync();
@@ -157,8 +233,9 @@ public class UpstreamMovieSource
                 ?? GetNestedString(movie, "imdb", "vote_average")
                 ?? "N/A";
             var length = GetString(movie, "time") ?? "N/A";
-            var thumbUrl = GetImageUrl(movie) ?? "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80";
-            var posterUrl = GetString(movie, "poster_url") ?? thumbUrl;
+            var thumbUrl = GetImageUrl(movie, "thumb_url", "image", "thumb", "poster_url", "poster")
+                ?? "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1600&q=85";
+            var posterUrl = GetString(movie, "poster_url") ?? GetImageUrl(movie) ?? thumbUrl;
             var description = GetString(movie, "content", "description", "overview") ?? title;
             var cast = GetArrayStrings(movie, "actor", "actors", "cast");
             var trailerUrl = GetString(movie, "trailer_url") ?? string.Empty;
@@ -208,7 +285,8 @@ public class UpstreamMovieSource
                 description,
                 cast,
                 trailerUrl,
-                servers.ToArray());
+                servers.ToArray(),
+                thumbUrl);
         }
         catch
         {
@@ -407,6 +485,7 @@ public class UpstreamMovieSource
             ?? "N/A";
 
         var image = GetImageUrl(item) ?? string.Empty;
+        var backdropUrl = GetImageUrl(item, "thumb_url", "image", "thumb", "poster_url", "poster") ?? image;
 
         var description = GetString(item, "description", "content", "overview", "summary", "short_description")
             ?? string.Empty;
@@ -425,7 +504,8 @@ public class UpstreamMovieSource
             image,
             description,
             safeCast,
-            GetString(item, "origin_name") ?? string.Empty);
+            GetString(item, "origin_name") ?? string.Empty,
+            backdropUrl);
     }
 
     private static string? GetString(JsonElement element, params string[] keys)
@@ -493,7 +573,12 @@ public class UpstreamMovieSource
 
     private static string? GetImageUrl(JsonElement element)
     {
-        foreach (var key in new[] { "poster_url", "thumb_url", "image", "poster", "thumb" })
+        return GetImageUrl(element, "poster_url", "thumb_url", "image", "poster", "thumb");
+    }
+
+    private static string? GetImageUrl(JsonElement element, params string[] keys)
+    {
+        foreach (var key in keys)
         {
             if (!element.TryGetProperty(key, out var value) || value.ValueKind != JsonValueKind.String)
             {

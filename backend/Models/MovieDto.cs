@@ -11,4 +11,5 @@ public record MovieDto(
     string Image,
     string Description,
     string[] Cast,
-    string OriginName = "");
+    string OriginName = "",
+    string BackdropUrl = "");

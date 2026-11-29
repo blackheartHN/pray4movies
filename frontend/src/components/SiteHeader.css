@@ -1,16 +1,16 @@
 .topbar {
   position: sticky;
-  top: 12px;
+  top: 0;
   z-index: 100;
-  width: min(1280px, calc(100% - 32px));
-  margin: 0 auto;
-  padding: 14px 18px;
+  width: 100%;
+  margin: 0;
+  padding: 14px max(18px, calc((100vw - 1280px) / 2));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   border: 1px solid transparent;
-  border-radius: 16px;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
@@ -86,7 +86,7 @@
 }
 
 @media (max-width: 640px) {
-  .topbar { top: 8px; flex-wrap: wrap; justify-content: center; padding: 10px 12px; }
+  .topbar { top: 0; flex-wrap: wrap; justify-content: center; padding: 10px 14px; }
   .nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; }
   .topbar-actions { width: 100%; justify-content: center; }
   .genre-dropdown { left: 50%; }

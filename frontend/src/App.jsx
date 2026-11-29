@@ -5,6 +5,7 @@ import MovieDetailPage from './pages/MovieDetailPage'
 import SearchResultsPage from './pages/SearchResultsPage'
 import WatchPage from './pages/WatchPage'
 import CategoryPage from './pages/CategoryPage'
+import CountryPage from './pages/CountryPage'
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/search" element={<SearchResultsPage />} />
       <Route path="/category/:categorySlug" element={<CategoryPage />} />
+      <Route path="/country/:countrySlug" element={<CountryPage />} />
       <Route path="/movie/:movieSlug" element={<MovieDetailPage />} />
       <Route path="/watch/:movieSlug" element={<WatchPage />} />
     </Routes>

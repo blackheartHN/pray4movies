@@ -46,9 +46,33 @@ app.MapGet("/api/categories", async (UpstreamMovieSource upstreamMovieSource) =>
     return TypedResults.Ok(categories);
 });
 
+app.MapGet("/api/countries", async (UpstreamMovieSource upstreamMovieSource) =>
+{
+    var countries = await upstreamMovieSource.GetCountriesAsync();
+    return TypedResults.Ok(countries);
+});
+
 app.MapGet("/api/movies/category/{slug}", async (string slug, int? page, UpstreamMovieSource upstreamMovieSource) =>
 {
     var movies = await upstreamMovieSource.GetMoviesByCategoryAsync(slug, page ?? 1);
+    return TypedResults.Ok(movies);
+});
+
+app.MapGet("/api/movies/country/{slug}", async (string slug, int? page, UpstreamMovieSource upstreamMovieSource) =>
+{
+    var movies = await upstreamMovieSource.GetMoviesByCountryAsync(slug, page ?? 1);
+    return TypedResults.Ok(movies);
+});
+
+app.MapGet("/api/movies/phim-bo", async (int? page, UpstreamMovieSource upstreamMovieSource) =>
+{
+    var movies = await upstreamMovieSource.GetMoviesByTypeAsync("phim-bo", page ?? 1);
+    return TypedResults.Ok(movies);
+});
+
+app.MapGet("/api/movies/phim-le", async (int? page, UpstreamMovieSource upstreamMovieSource) =>
+{
+    var movies = await upstreamMovieSource.GetMoviesByTypeAsync("phim-le", page ?? 1);
     return TypedResults.Ok(movies);
 });
 

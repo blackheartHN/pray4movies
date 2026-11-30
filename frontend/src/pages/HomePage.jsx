@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CategoryMovieCard from '../components/CategoryMovieCard'
 import SiteHeader from '../components/SiteHeader'
-import { getCategories, getCountries, getLatestMovies, getSeriesMovies, getSingleMovies } from '../services/movieApi'
+import { getCategories, getCountries, getLatestMovies, getSeriesMovies, getSingleMovies, getTrendingMovies } from '../services/movieApi'
 import './HomePage.css'
 
 const popularGenresFallback = [
@@ -40,7 +40,17 @@ function scrollLatestMovies(track, direction) {
   }
 }
 
-function LatestMoviesCarousel({ movies }) {
+function getMovieBadge(movie, badgeType) {
+  if (badgeType === 'new') return 'NEW'
+
+  const length = movie.length || ''
+  if (/\bfull\b/i.test(length)) return 'FULL'
+  const episode = length.match(/(?:tập|episode|ep)\s*([\d]+)/i)
+  if (episode) return `EP ${episode[1]}`
+  return null
+}
+
+function LatestMoviesCarousel({ movies, badgeType, showSeriesStatus = false }) {
   const trackRef = useRef(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
@@ -71,9 +81,9 @@ function LatestMoviesCarousel({ movies }) {
   }, [movies.length])
 
   return (
-    <div className="latest-carousel">
+      <div className={`latest-carousel${canScrollRight ? ' has-next' : ''}`}>
       <div className="latest-movie-track" ref={trackRef} onScroll={updateNavigation}>
-        {movies.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} />)}
+        {movies.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} badge={getMovieBadge(movie, badgeType)} showSeriesStatus={showSeriesStatus} />)}
       </div>
       <div className="latest-carousel-controls" aria-label="Latest movie navigation">
         {canScrollLeft && (
@@ -96,6 +106,7 @@ export default function HomePage() {
   const [categories, setCategories] = useState([])
   const [countries, setCountries] = useState([])
   const [seriesMovies, setSeriesMovies] = useState([])
+  const [trendingMovies, setTrendingMovies] = useState([])
   const [singleMovies, setSingleMovies] = useState([])
   const [isSeriesLoading, setIsSeriesLoading] = useState(true)
   const [isSingleLoading, setIsSingleLoading] = useState(true)
@@ -142,6 +153,12 @@ export default function HomePage() {
         if (!controller.signal.aborted) setIsSeriesLoading(false)
       })
 
+    getTrendingMovies(controller.signal)
+      .then(setTrendingMovies)
+      .catch((error) => {
+        if (error.name !== 'AbortError') setTrendingMovies([])
+      })
+
     return () => controller.abort()
   }, [])
 
@@ -155,6 +172,11 @@ export default function HomePage() {
     ...fallback,
     ...countriesBySlug.get(fallback.slug),
   }))
+  const topRatedMovies = [...movies, ...singleMovies, ...seriesMovies]
+    .filter((movie, index, all) => all.findIndex((candidate) => candidate.id === movie.id) === index)
+    .filter((movie) => Number.parseFloat(movie.tmdbRating) > 0 && Number.parseInt(movie.tmdbVoteCount, 10) > 0)
+    .sort((a, b) => Number.parseFloat(b.tmdbRating) - Number.parseFloat(a.tmdbRating))
+    .slice(0, 10)
 
   if (isLoading) {
     return (
@@ -212,7 +234,6 @@ export default function HomePage() {
             {popularGenres.map((genre) => (
               <Link key={genre.slug} className="genre-pill" to={`/category/${genre.slug}`}>
                 <span>{genre.name}</span>
-                <small>Browse films <span aria-hidden="true">›</span></small>
               </Link>
             ))}
           </div>
@@ -226,7 +247,7 @@ export default function HomePage() {
           {movies.length === 0 ? (
             <div className="search-status">No movies available right now.</div>
           ) : (
-            <LatestMoviesCarousel movies={movies} />
+            <LatestMoviesCarousel movies={movies} badgeType="new" />
           )}
         </section>
 
@@ -238,7 +259,6 @@ export default function HomePage() {
             {featuredCountries.map((country) => (
               <Link key={country.slug} className="country-pill" to={`/country/${country.slug}`}>
                 <span>{country.name}</span>
-                <small>Explore films <span aria-hidden="true">›</span></small>
               </Link>
             ))}
           </div>
@@ -246,7 +266,19 @@ export default function HomePage() {
 
         <section className="section-block movie-type-section">
           <div className="section-head">
+            <h2>Phim đang trending</h2>
+          </div>
+          {trendingMovies.length > 0 ? (
+            <LatestMoviesCarousel movies={trendingMovies} />
+          ) : (
+            <div className="search-status">No view data available right now.</div>
+          )}
+        </section>
+
+        <section className="section-block movie-type-section">
+          <div className="section-head">
             <h2>Phim Lẻ</h2>
+            <Link className="section-view-all" to="/movies/phim-le">View all <span aria-hidden="true">›</span></Link>
           </div>
           {isSingleLoading ? (
             <div className="search-status">Loading movies...</div>
@@ -260,13 +292,25 @@ export default function HomePage() {
         <section className="section-block movie-type-section">
           <div className="section-head">
             <h2>Phim Bộ</h2>
+            <Link className="section-view-all" to="/movies/phim-bo">View all <span aria-hidden="true">›</span></Link>
           </div>
           {isSeriesLoading ? (
             <div className="search-status">Loading series...</div>
           ) : seriesMovies.length === 0 ? (
             <div className="search-status">No series available right now.</div>
           ) : (
-            <LatestMoviesCarousel movies={seriesMovies} />
+            <LatestMoviesCarousel movies={seriesMovies} showSeriesStatus />
+          )}
+        </section>
+
+        <section className="section-block movie-type-section">
+          <div className="section-head">
+            <h2>Top phim trong tuần</h2>
+          </div>
+          {topRatedMovies.length > 0 ? (
+            <LatestMoviesCarousel movies={topRatedMovies} />
+          ) : (
+            <div className="search-status">No rated films available right now.</div>
           )}
         </section>
       </main>

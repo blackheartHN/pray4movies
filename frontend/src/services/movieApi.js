@@ -10,6 +10,10 @@ export function getLatestMovies(page = 1, signal) {
   return getJson(`/api/movies/latest?page=${page}`, signal)
 }
 
+export function getTrendingMovies(signal) {
+  return getJson('/api/movies/trending', signal)
+}
+
 export function getCategories(signal) {
   return getJson('/api/categories', signal)
 }
@@ -33,6 +37,7 @@ export function getSeriesMovies(page = 1, signal) {
 export function getSingleMovies(page = 1, signal) {
   return getJson(`/api/movies/phim-le?page=${page}`, signal)
 }
+
 
 export function getMovieDetail(movieSlug, signal) {
   return getJson(`/api/movies/${encodeURIComponent(movieSlug)}`, signal)

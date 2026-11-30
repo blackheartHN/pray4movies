@@ -75,6 +75,32 @@ public class UpstreamMovieSource
         return [];
     }
 
+    public async Task<List<MovieDto>> GetTrendingMoviesAsync()
+    {
+        var candidates = await GetLatestMoviesAsync(1);
+        var enriched = await Task.WhenAll(candidates.Take(24).Select(async movie =>
+        {
+            try
+            {
+                using var response = await _httpClient.GetAsync($"https://phimapi.com/phim/{Uri.EscapeDataString(movie.Slug)}");
+                if (!response.IsSuccessStatusCode) return movie;
+                using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                if (!document.RootElement.TryGetProperty("movie", out var detail)
+                    || !detail.TryGetProperty("view", out var views)) return movie;
+                return movie with { ViewCount = views.ToString() };
+            }
+            catch
+            {
+                return movie;
+            }
+        }));
+
+        return enriched.Where(movie => int.TryParse(movie.ViewCount, out var views) && views > 0)
+            .OrderByDescending(movie => int.Parse(movie.ViewCount))
+            .Take(10)
+            .ToList();
+    }
+
     public async Task<List<CategoryDto>> GetCategoriesAsync()
     {
         try
@@ -189,7 +215,7 @@ public class UpstreamMovieSource
 
         try
         {
-            using var response = await _httpClient.GetAsync($"https://phimapi.com/danh-sach/{type}?page={page}");
+            using var response = await _httpClient.GetAsync($"https://phimapi.com/v1/api/danh-sach/{type}?page={page}");
             if (response.IsSuccessStatusCode)
             {
                 var payload = await response.Content.ReadAsStringAsync();
@@ -481,8 +507,7 @@ public class UpstreamMovieSource
             ?? GetString(item, "rating", "score", "vote_average")
             ?? "N/A";
 
-        var length = GetString(item, "time", "duration", "episode_current", "movie_time")
-            ?? "N/A";
+        var length = GetMovieLength(item);
 
         var image = GetImageUrl(item) ?? string.Empty;
         var backdropUrl = GetImageUrl(item, "thumb_url", "image", "thumb", "poster_url", "poster") ?? image;
@@ -505,7 +530,13 @@ public class UpstreamMovieSource
             description,
             safeCast,
             GetString(item, "origin_name") ?? string.Empty,
-            backdropUrl);
+            backdropUrl,
+            GetNestedString(item, "imdb", "vote_average") ?? string.Empty,
+            GetNestedString(item, "imdb", "vote_count") ?? string.Empty,
+            GetNestedString(item, "tmdb", "vote_average") ?? string.Empty,
+            GetNestedString(item, "tmdb", "vote_count") ?? string.Empty,
+            GetString(item, "episode_current", "current_episode") ?? string.Empty,
+            GetString(item, "view", "views", "view_count") ?? string.Empty);
     }
 
     private static string? GetString(JsonElement element, params string[] keys)
@@ -549,6 +580,25 @@ public class UpstreamMovieSource
         }
 
         return null;
+    }
+
+    private static string GetMovieLength(JsonElement item)
+    {
+        var totalEpisodes = GetString(item, "episode_total", "total_episodes", "episodes_count");
+        if (int.TryParse(totalEpisodes, out var episodeCount) && episodeCount > 1)
+            return $"{episodeCount} tập";
+
+        var runtime = GetString(item, "time", "duration", "movie_time", "runtime", "episode_length");
+        if (!string.IsNullOrWhiteSpace(runtime) && !runtime.Equals("N/A", StringComparison.OrdinalIgnoreCase))
+            return runtime;
+
+        var currentEpisode = GetString(item, "episode_current", "current_episode");
+        if (!string.IsNullOrWhiteSpace(currentEpisode)
+            && !currentEpisode.Equals("Full", StringComparison.OrdinalIgnoreCase)
+            && !currentEpisode.Equals("N/A", StringComparison.OrdinalIgnoreCase))
+            return currentEpisode;
+
+        return "N/A";
     }
 
     private static string? GetCategoryName(JsonElement element)

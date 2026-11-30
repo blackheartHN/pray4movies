@@ -12,4 +12,10 @@ public record MovieDto(
     string Description,
     string[] Cast,
     string OriginName = "",
-    string BackdropUrl = "");
+    string BackdropUrl = "",
+    string ImdbRating = "",
+    string ImdbVoteCount = "",
+    string TmdbRating = "",
+    string TmdbVoteCount = "",
+    string EpisodeCurrent = "",
+    string ViewCount = "");

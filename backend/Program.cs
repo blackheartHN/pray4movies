@@ -40,6 +40,12 @@ app.MapGet("/api/movies/latest", async (int? page, UpstreamMovieSource upstreamM
     return TypedResults.Ok(movies);
 });
 
+app.MapGet("/api/movies/trending", async (UpstreamMovieSource upstreamMovieSource) =>
+{
+    var movies = await upstreamMovieSource.GetTrendingMoviesAsync();
+    return TypedResults.Ok(movies);
+});
+
 app.MapGet("/api/categories", async (UpstreamMovieSource upstreamMovieSource) =>
 {
     var categories = await upstreamMovieSource.GetCategoriesAsync();

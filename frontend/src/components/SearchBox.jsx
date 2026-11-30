@@ -49,6 +49,9 @@ export default function SearchBox() {
   return (
     <div className="search-box">
       <form onSubmit={handleSubmit} className="search-form">
+        <span className="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+        </span>
         <input
           type="search"
           value={query}
@@ -59,7 +62,9 @@ export default function SearchBox() {
           className="search-input"
           aria-label="Search movies"
         />
-        <button type="submit" className="search-button">Search</button>
+        <button type="submit" className="search-button" aria-label="Submit movie search">
+          <span>Search</span><span className="search-button-arrow" aria-hidden="true">↵</span>
+        </button>
       </form>
 
       {isOpen && (

@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 
-export default function CategoryMovieCard({ movie, badge, showSeriesStatus = false, rank, extraMeta }) {
-  const image = movie.image || movie.posterUrl
+export default function CategoryMovieCard({ movie, badge, showSeriesStatus = false, rank, extraMeta, landscape = false }) {
+  const image = landscape
+    ? movie.backdropUrl || movie.image || movie.posterUrl
+    : movie.image || movie.posterUrl
   const originalName = movie.originName?.trim()
   const episodeCurrent = movie.episodeCurrent?.trim() || ''
   const posterBadge = showSeriesStatus
@@ -10,7 +12,7 @@ export default function CategoryMovieCard({ movie, badge, showSeriesStatus = fal
 
   return (
     <article className="category-movie">
-      <Link to={`/movie/${movie.slug}`} className="category-movie-link">
+      <Link to={`/movie/${movie.slug}`} className="category-movie-link" draggable={landscape ? false : undefined}>
         <div className="category-movie-poster">
           {image && <img src={image} alt={`${movie.title} poster`} loading="lazy" />}
           {posterBadge && <span className="movie-poster-badge">{posterBadge}</span>}

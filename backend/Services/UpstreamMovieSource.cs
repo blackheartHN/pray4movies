@@ -259,7 +259,7 @@ public class UpstreamMovieSource
                 ?? GetNestedString(movie, "imdb", "vote_average")
                 ?? "N/A";
             var length = GetString(movie, "time") ?? "N/A";
-            var thumbUrl = GetImageUrl(movie, "thumb_url", "image", "thumb", "poster_url", "poster")
+            var thumbUrl = GetImageUrl(movie, "backdrop_url", "backdrop", "thumb_url", "image", "thumb", "poster_url", "poster")
                 ?? "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1600&q=85";
             var posterUrl = GetString(movie, "poster_url") ?? GetImageUrl(movie) ?? thumbUrl;
             var description = GetString(movie, "content", "description", "overview") ?? title;
@@ -510,7 +510,7 @@ public class UpstreamMovieSource
         var length = GetMovieLength(item);
 
         var image = GetImageUrl(item) ?? string.Empty;
-        var backdropUrl = GetImageUrl(item, "thumb_url", "image", "thumb", "poster_url", "poster") ?? image;
+        var backdropUrl = GetImageUrl(item, "backdrop_url", "backdrop", "thumb_url", "image", "thumb", "poster_url", "poster") ?? image;
 
         var description = GetString(item, "description", "content", "overview", "summary", "short_description")
             ?? string.Empty;

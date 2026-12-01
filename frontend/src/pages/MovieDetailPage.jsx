@@ -4,6 +4,12 @@ import SiteHeader from '../components/SiteHeader'
 import { getMovieDetail } from '../services/movieApi'
 import './MovieDetailPage.css'
 
+function getPlainText(value) {
+  if (!value) return ''
+  const document = new DOMParser().parseFromString(value, 'text/html')
+  return (document.body.textContent || '').replace(/\s+/g, ' ').trim()
+}
+
 export default function MovieDetailPage() {
   const { movieSlug } = useParams()
   const [movie, setMovie] = useState(null)
@@ -31,6 +37,7 @@ export default function MovieDetailPage() {
   if (!movie) return <div className="detail-shell"><SiteHeader /><div className="search-status">Loading...</div></div>
 
   const episodeCount = movie.servers?.reduce((total, server) => total + (server.episodes?.length || 0), 0) || 0
+  const introduction = getPlainText(movie.description) || 'Movie information is being updated.'
 
   return (
     <div className="reference-detail-shell">
@@ -39,9 +46,10 @@ export default function MovieDetailPage() {
       <main className="reference-detail-page">
         <section
           className="reference-detail-banner"
-          style={{ backgroundImage: `url(${movie.backdropUrl || movie.image || movie.posterUrl})` }}
           aria-label={`Poster banner for ${movie.title}`}
         >
+          <div className="reference-detail-backdrop-blur" style={{ backgroundImage: `url(${movie.backdropUrl || movie.image || movie.posterUrl})` }} />
+          <img className="reference-detail-backdrop" src={movie.backdropUrl || movie.image || movie.posterUrl} alt="" aria-hidden="true" fetchPriority="high" />
           <div className="reference-detail-banner-fade" />
         </section>
 
@@ -68,7 +76,7 @@ export default function MovieDetailPage() {
               </div>
 
               <div className="reference-detail-info">
-                <p><strong>Introduction:</strong> {movie.description || 'Movie information is being updated.'}</p>
+                <p><strong>Introduction:</strong> {introduction}</p>
                 <p><strong>Duration:</strong> {movie.length || 'Updating'}</p>
                 <p><strong>Genre:</strong> {movie.genre || 'Updating'}</p>
               </div>

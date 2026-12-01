@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CategoryMovieCard from '../components/CategoryMovieCard'
 import SiteHeader from '../components/SiteHeader'
-import { getCategories, getCountries, getLatestMovies, getSeriesMovies, getSingleMovies, getTrendingMovies } from '../services/movieApi'
+import { getCategories, getCountries, getLatestMovies, getMoviesByCategory, getMoviesByCountry, getSeriesMovies, getSingleMovies, getTrendingMovies } from '../services/movieApi'
 import './HomePage.css'
 
 const popularGenresFallback = [
@@ -50,10 +50,12 @@ function getMovieBadge(movie, badgeType) {
   return null
 }
 
-function LatestMoviesCarousel({ movies, badgeType, showSeriesStatus = false }) {
+function LatestMoviesCarousel({ movies, badgeType, showSeriesStatus = false, landscape = false }) {
   const trackRef = useRef(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
+  const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false, suppressClick: false })
+  const autoPositionRef = useRef(0)
 
   function updateNavigation() {
     const track = trackRef.current
@@ -80,18 +82,111 @@ function LatestMoviesCarousel({ movies, badgeType, showSeriesStatus = false }) {
     }
   }, [movies.length])
 
+  useEffect(() => {
+    const track = trackRef.current
+    if (!landscape || !track) return undefined
+
+    let frameId
+    let previousTime = 0
+    let direction = 1
+    const pixelsPerSecond = 38
+    autoPositionRef.current = track.scrollLeft
+
+    function animate(time) {
+      if (previousTime && !dragRef.current.active) {
+        const maxScroll = track.scrollWidth - track.clientWidth
+        if (maxScroll > 0) {
+          const next = autoPositionRef.current + direction * ((time - previousTime) / 1000) * pixelsPerSecond
+          if (next >= maxScroll) {
+            autoPositionRef.current = maxScroll
+            direction = -1
+          } else if (next <= 0) {
+            autoPositionRef.current = 0
+            direction = 1
+          } else {
+            autoPositionRef.current = next
+          }
+          track.scrollLeft = autoPositionRef.current
+        }
+      }
+      previousTime = time
+      frameId = window.requestAnimationFrame(animate)
+    }
+
+    frameId = window.requestAnimationFrame(animate)
+    return () => window.cancelAnimationFrame(frameId)
+  }, [landscape, movies.length])
+
+  function startDrag(event) {
+    if (!landscape || event.button !== 0) return
+    const track = trackRef.current
+    if (!track) return
+    dragRef.current = {
+      active: true,
+      startX: event.clientX,
+      scrollLeft: track.scrollLeft,
+      moved: false,
+      suppressClick: false,
+    }
+    autoPositionRef.current = track.scrollLeft
+  }
+
+  function moveDrag(event) {
+    const drag = dragRef.current
+    const track = trackRef.current
+    if (!drag.active || !track) return
+    const distance = event.clientX - drag.startX
+    if (Math.abs(distance) > 8 && !drag.moved) {
+      drag.moved = true
+      event.currentTarget.setPointerCapture(event.pointerId)
+      event.currentTarget.classList.add('is-dragging')
+    }
+    if (drag.moved) {
+      event.preventDefault()
+      track.scrollLeft = drag.scrollLeft - distance
+      autoPositionRef.current = track.scrollLeft
+    }
+  }
+
+  function stopDrag() {
+    if (!dragRef.current.active) return
+    const suppressClick = dragRef.current.moved
+    dragRef.current.active = false
+    dragRef.current.suppressClick = suppressClick
+    trackRef.current?.classList.remove('is-dragging')
+    if (trackRef.current) autoPositionRef.current = trackRef.current.scrollLeft
+    if (suppressClick) window.setTimeout(() => { dragRef.current.suppressClick = false }, 250)
+  }
+
+  function preventDraggedClick(event) {
+    if (!dragRef.current.suppressClick) return
+    event.preventDefault()
+    event.stopPropagation()
+    dragRef.current.suppressClick = false
+  }
+
   return (
       <div className={`latest-carousel${canScrollRight ? ' has-next' : ''}`}>
-      <div className="latest-movie-track" ref={trackRef} onScroll={updateNavigation}>
-        {movies.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} badge={getMovieBadge(movie, badgeType)} showSeriesStatus={showSeriesStatus} />)}
+      <div
+        className={landscape ? "latest-movie-track latest-movie-track--landscape" : "latest-movie-track"}
+        ref={trackRef}
+        onScroll={updateNavigation}
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={stopDrag}
+        onPointerCancel={stopDrag}
+        onClickCapture={preventDraggedClick}
+        onDragStart={(event) => { if (landscape) event.preventDefault() }}
+      >
+        {movies.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} badge={getMovieBadge(movie, badgeType)} showSeriesStatus={showSeriesStatus} landscape={landscape} />)}
       </div>
       <div className="latest-carousel-controls" aria-label="Latest movie navigation">
-        {canScrollLeft && (
+        {!landscape && canScrollLeft && (
           <button className="latest-carousel-arrow latest-carousel-arrow--left" type="button" aria-label="Previous movies" onClick={() => scrollLatestMovies(trackRef.current, -1)}>
             <span aria-hidden="true">←</span>
           </button>
         )}
-        {canScrollRight && (
+        {!landscape && canScrollRight && (
           <button className="latest-carousel-arrow latest-carousel-arrow--right" type="button" aria-label="Next movies" onClick={() => scrollLatestMovies(trackRef.current, 1)}>
             <span aria-hidden="true">→</span>
           </button>
@@ -108,8 +203,12 @@ export default function HomePage() {
   const [seriesMovies, setSeriesMovies] = useState([])
   const [trendingMovies, setTrendingMovies] = useState([])
   const [singleMovies, setSingleMovies] = useState([])
+  const [animeMovies, setAnimeMovies] = useState([])
+  const [koreanMovies, setKoreanMovies] = useState([])
   const [isSeriesLoading, setIsSeriesLoading] = useState(true)
   const [isSingleLoading, setIsSingleLoading] = useState(true)
+  const [isAnimeLoading, setIsAnimeLoading] = useState(true)
+  const [isKoreanLoading, setIsKoreanLoading] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -133,6 +232,36 @@ export default function HomePage() {
       .then(setCountries)
       .catch((error) => {
         if (error.name !== 'AbortError') setCountries([])
+      })
+
+    const animePages = [1, 2].flatMap((page) => [
+      getMoviesByCategory('hoat-hinh', page, controller.signal),
+      getMoviesByCountry('nhat-ban', page, controller.signal),
+    ])
+    Promise.allSettled(animePages)
+      .then((results) => {
+        const categoryMovies = results
+          .filter((_, index) => index % 2 === 0)
+          .flatMap((result) => result.status === 'fulfilled' ? result.value.items : [])
+        const japanIds = new Set(results
+          .filter((_, index) => index % 2 === 1)
+          .flatMap((result) => result.status === 'fulfilled' ? result.value.items : [])
+          .map((movie) => movie.id))
+        const uniqueAnime = categoryMovies.filter((movie, index, all) =>
+          japanIds.has(movie.id) && all.findIndex((candidate) => candidate.id === movie.id) === index)
+        setAnimeMovies(uniqueAnime.slice(0, 10))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsAnimeLoading(false)
+      })
+
+    getMoviesByCountry('han-quoc', 1, controller.signal)
+      .then((data) => setKoreanMovies(data.items || []))
+      .catch((error) => {
+        if (error.name !== 'AbortError') setKoreanMovies([])
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsKoreanLoading(false)
       })
 
     getSingleMovies(1, controller.signal)
@@ -233,8 +362,9 @@ export default function HomePage() {
         {movies.length > 0 && (
           <section
             className="hero-panel"
-            style={{ backgroundImage: `url(${movies[0].backdropUrl || movies[0].image || movies[0].posterUrl})` }}
           >
+            <div className="hero-backdrop-blur" style={{ backgroundImage: `url(${movies[0].backdropUrl || movies[0].image || movies[0].posterUrl})` }} />
+            <img className="hero-backdrop" src={movies[0].backdropUrl || movies[0].image || movies[0].posterUrl} alt="" aria-hidden="true" fetchPriority="high" />
             <div className="hero-overlay" />
             <div className="hero-copy">
               <span className="eyebrow">Latest update</span>
@@ -316,6 +446,19 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section className="section-block movie-type-section landscape-section">
+          <div className="section-head">
+            <h2>Anime</h2>
+          </div>
+          {isAnimeLoading ? (
+            <div className="search-status">Loading anime...</div>
+          ) : animeMovies.length === 0 ? (
+            <div className="search-status">No anime available right now.</div>
+          ) : (
+            <LatestMoviesCarousel movies={animeMovies} landscape />
+          )}
+        </section>
+
         <section className="section-block movie-type-section">
           <div className="section-head">
             <h2>Phim Lẻ</h2>
@@ -327,6 +470,20 @@ export default function HomePage() {
             <div className="search-status">No movies available right now.</div>
           ) : (
             <LatestMoviesCarousel movies={singleMovies} />
+          )}
+        </section>
+
+        <section className="section-block movie-type-section landscape-section">
+          <div className="section-head">
+            <h2>Hàn Quốc</h2>
+            <Link className="section-view-all" to="/country/han-quoc">View all <span aria-hidden="true">›</span></Link>
+          </div>
+          {isKoreanLoading ? (
+            <div className="search-status">Loading Korean films...</div>
+          ) : koreanMovies.length === 0 ? (
+            <div className="search-status">No Korean films available right now.</div>
+          ) : (
+            <LatestMoviesCarousel movies={koreanMovies} landscape />
           )}
         </section>
 

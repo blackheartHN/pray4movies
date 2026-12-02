@@ -258,7 +258,7 @@ public class UpstreamMovieSource
             var rating = GetNestedString(movie, "tmdb", "vote_average")
                 ?? GetNestedString(movie, "imdb", "vote_average")
                 ?? "N/A";
-            var length = GetString(movie, "time") ?? "N/A";
+            var length = GetMovieLength(movie);
             var thumbUrl = GetImageUrl(movie, "backdrop_url", "backdrop", "thumb_url", "image", "thumb", "poster_url", "poster")
                 ?? "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1600&q=85";
             var posterUrl = GetString(movie, "poster_url") ?? GetImageUrl(movie) ?? thumbUrl;
@@ -312,7 +312,8 @@ public class UpstreamMovieSource
                 cast,
                 trailerUrl,
                 servers.ToArray(),
-                thumbUrl);
+                thumbUrl,
+                GetNamesFromArray(movie, "country"));
         }
         catch
         {
@@ -536,7 +537,8 @@ public class UpstreamMovieSource
             GetNestedString(item, "tmdb", "vote_average") ?? string.Empty,
             GetNestedString(item, "tmdb", "vote_count") ?? string.Empty,
             GetString(item, "episode_current", "current_episode") ?? string.Empty,
-            GetString(item, "view", "views", "view_count") ?? string.Empty);
+            GetString(item, "view", "views", "view_count") ?? string.Empty,
+            GetNamesFromArray(item, "country"));
     }
 
     private static string? GetString(JsonElement element, params string[] keys)
@@ -603,22 +605,26 @@ public class UpstreamMovieSource
 
     private static string? GetCategoryName(JsonElement element)
     {
-        if (element.TryGetProperty("category", out var categoryValue) && categoryValue.ValueKind == JsonValueKind.Array)
+        return GetNamesFromArray(element, "category") is { Length: > 0 } categoryNames
+            ? categoryNames
+            : null;
+    }
+
+    private static string GetNamesFromArray(JsonElement element, string propertyName)
+    {
+        if (element.TryGetProperty(propertyName, out var values) && values.ValueKind == JsonValueKind.Array)
         {
-            foreach (var item in categoryValue.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("name", out var nameValue))
-                {
-                    var name = nameValue.GetString();
-                    if (!string.IsNullOrWhiteSpace(name))
-                    {
-                        return name;
-                    }
-                }
-            }
+            var names = values.EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.Object
+                    && item.TryGetProperty("name", out var nameValue)
+                    && nameValue.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetProperty("name").GetString())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+            return string.Join(", ", names!);
         }
 
-        return null;
+        return string.Empty;
     }
 
     private static string? GetImageUrl(JsonElement element)

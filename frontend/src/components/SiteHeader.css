@@ -48,6 +48,13 @@
   box-shadow: 0 0 22px rgba(45, 212, 191, 0.2);
 }
 
+.brand-logo {
+  display: block;
+  width: clamp(150px, 16vw, 210px);
+  height: auto;
+  object-fit: contain;
+}
+
 .nav {
   display: flex;
   align-items: center;

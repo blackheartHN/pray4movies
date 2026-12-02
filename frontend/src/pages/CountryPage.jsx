@@ -78,27 +78,27 @@ export default function CountryPage() {
         <section className="section-block">
           <div className="section-head category-heading">
             <div>
-              <Link className="category-back-link" to="/">‹ Home</Link>
+              <Link className="category-back-link" to="/">‹ Trang chủ</Link>
               <h1>{title}</h1>
-              <p>{result.totalItems > 0 ? `${result.totalItems} films` : 'Films from this country'}</p>
+              <p>{result.totalItems > 0 ? `${result.totalItems} phim` : 'Phim từ quốc gia này'}</p>
             </div>
-            <span className="category-tag">COUNTRY</span>
+            <span className="category-tag">QUỐC GIA</span>
           </div>
 
           {isLoading ? (
-            <div className="search-status">Loading films from {title}...</div>
+            <div className="search-status">Đang tải phim từ {title}...</div>
           ) : hasError ? (
-            <div className="search-status">Could not load films from this country. Please try again.</div>
+            <div className="search-status">Không thể tải phim từ quốc gia này. Vui lòng thử lại.</div>
           ) : result.items.length === 0 ? (
-            <div className="search-status">No films found from this country.</div>
+            <div className="search-status">Không tìm thấy phim từ quốc gia này.</div>
           ) : (
             <>
               <div className="category-movie-grid">
                 {result.items.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} />)}
               </div>
               {totalPages > 1 && (
-                <nav className="category-pagination" aria-label="Country pages">
-                  <button className="category-page-arrow" type="button" aria-label="Previous page" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>
+                <nav className="category-pagination" aria-label="Trang quốc gia">
+                  <button className="category-page-arrow" type="button" aria-label="Trang trước" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>
                     <span aria-hidden="true">←</span>
                   </button>
                   <div className="category-page-numbers">
@@ -109,7 +109,7 @@ export default function CountryPage() {
                         className={`category-page-number${item === requestedPage ? ' active' : ''}`}
                         type="button"
                         key={item}
-                        aria-label={`Page ${item}`}
+                        aria-label={`Trang ${item}`}
                         aria-current={item === requestedPage ? 'page' : undefined}
                         onClick={() => goToPage(item)}
                       >
@@ -117,7 +117,7 @@ export default function CountryPage() {
                       </button>
                     ))}
                   </div>
-                  <button className="category-page-arrow" type="button" aria-label="Next page" disabled={requestedPage >= totalPages} onClick={() => goToPage(requestedPage + 1)}>
+                  <button className="category-page-arrow" type="button" aria-label="Trang tiếp theo" disabled={requestedPage >= totalPages} onClick={() => goToPage(requestedPage + 1)}>
                     <span aria-hidden="true">→</span>
                   </button>
                 </nav>

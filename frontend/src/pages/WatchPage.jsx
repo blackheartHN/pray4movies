@@ -22,14 +22,14 @@ export default function WatchPage() {
         setSelectedEpisode(data.servers?.[0]?.episodes?.[0] ?? null)
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') setWatchError('Failed to load movie details')
+        if (error.name !== 'AbortError') setWatchError('Không thể tải thông tin phim.')
       })
 
     return () => controller.abort()
   }, [movieSlug])
 
   if (watchError) return <div className="watch-shell"><SiteHeader compact /><div className="watch-status">{watchError}</div></div>
-  if (!movie) return <div className="watch-shell"><SiteHeader compact /><div className="watch-status">Loading player...</div></div>
+  if (!movie) return <div className="watch-shell"><SiteHeader compact /><div className="watch-status">Đang tải trình phát...</div></div>
 
   return (
     <div className="watch-shell">
@@ -37,10 +37,10 @@ export default function WatchPage() {
       <main className="watch-page">
         <div className="watch-heading">
           <div>
-            <span className="eyebrow">Now playing</span>
+            <span className="eyebrow">Đang phát</span>
             <h1>{movie.title}</h1>
           </div>
-          <Link to={`/movie/${movieSlug}`} className="ghost-btn">Back to details</Link>
+          <Link to={`/movie/${movieSlug}`} className="ghost-btn">Quay lại chi tiết phim</Link>
         </div>
 
         {selectedEpisode?.embedUrl ? (
@@ -53,7 +53,7 @@ export default function WatchPage() {
             />
           </div>
         ) : (
-          <div className="watch-status">No playable episode is available.</div>
+          <div className="watch-status">Hiện không có tập phim nào để phát.</div>
         )}
 
         {(movie.servers?.length ?? 0) > 0 && (

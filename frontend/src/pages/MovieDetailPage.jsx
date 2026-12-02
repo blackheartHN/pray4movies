@@ -34,10 +34,10 @@ export default function MovieDetailPage() {
     return <div className="detail-shell"><SiteHeader /><div className="search-status">{detailError}</div></div>
   }
 
-  if (!movie) return <div className="detail-shell"><SiteHeader /><div className="search-status">Loading...</div></div>
+  if (!movie) return <div className="detail-shell"><SiteHeader /><div className="search-status">Đang tải...</div></div>
 
   const episodeCount = movie.servers?.reduce((total, server) => total + (server.episodes?.length || 0), 0) || 0
-  const introduction = getPlainText(movie.description) || 'Movie information is being updated.'
+  const introduction = getPlainText(movie.description) || 'Thông tin phim đang được cập nhật.'
 
   return (
     <div className="reference-detail-shell">
@@ -46,7 +46,7 @@ export default function MovieDetailPage() {
       <main className="reference-detail-page">
         <section
           className="reference-detail-banner"
-          aria-label={`Poster banner for ${movie.title}`}
+          aria-label={`Ảnh nền cho phim ${movie.title}`}
         >
           <div className="reference-detail-backdrop-blur" style={{ backgroundImage: `url(${movie.backdropUrl || movie.image || movie.posterUrl})` }} />
           <img className="reference-detail-backdrop" src={movie.backdropUrl || movie.image || movie.posterUrl} alt="" aria-hidden="true" fetchPriority="high" />
@@ -72,13 +72,13 @@ export default function MovieDetailPage() {
               <div className="reference-detail-pills">
                 <span className="reference-pill reference-pill-free">Vietsub</span>
                 <span className="reference-pill">{movie.year || '—'}</span>
-                <span className="reference-pill">{episodeCount || 0} episodes</span>
+                <span className="reference-pill">{episodeCount || 0} tập</span>
               </div>
 
               <div className="reference-detail-info">
-                <p><strong>Introduction:</strong> {introduction}</p>
-                <p><strong>Duration:</strong> {movie.length || 'Updating'}</p>
-                <p><strong>Genre:</strong> {movie.genre || 'Updating'}</p>
+                <p><strong>Giới thiệu:</strong> {introduction}</p>
+                <p><strong>Thời lượng:</strong> {movie.length || 'Đang cập nhật'}</p>
+                <p><strong>Thể loại:</strong> {movie.genre || 'Đang cập nhật'}</p>
               </div>
             </aside>
 
@@ -87,7 +87,7 @@ export default function MovieDetailPage() {
                 <div className="reference-detail-actions">
                   <Link to={`/watch/${movie.slug}`} className="reference-watch-button">
                     <span aria-hidden="true">▶</span>
-                    Watch Now
+                    Xem ngay
                   </Link>
 
                   {movie.trailerUrl && (
@@ -96,26 +96,26 @@ export default function MovieDetailPage() {
                       target="_blank"
                       rel="noreferrer"
                       className="reference-circle-action"
-                      aria-label="Watch trailer"
-                      title="Watch trailer"
+                      aria-label="Xem trailer"
+                      title="Xem trailer"
                     >
                       ▶
                     </a>
                   )}
 
-                  <button type="button" className="reference-circle-action" aria-label="Favorite" title="Favorite">
+                  <button type="button" className="reference-circle-action" aria-label="Yêu thích" title="Yêu thích">
                     ♥
                   </button>
 
-                  <button type="button" className="reference-circle-action" aria-label="Add to list" title="Add to list">
+                  <button type="button" className="reference-circle-action" aria-label="Thêm vào danh sách" title="Thêm vào danh sách">
                     +
                   </button>
 
                   <button
                     type="button"
                     className="reference-circle-action"
-                    aria-label="Share"
-                    title="Share"
+                    aria-label="Chia sẻ"
+                    title="Chia sẻ"
                     onClick={() => navigator.share?.({ title: movie.title, url: window.location.href })}
                   >
                     ↗
@@ -128,21 +128,21 @@ export default function MovieDetailPage() {
                     className={activeTab === 'episodes' ? 'active' : ''}
                     onClick={() => setActiveTab('episodes')}
                   >
-                    Episodes
+                    Tập phim
                   </button>
                   <button
                     type="button"
                     className={activeTab === 'servers' ? 'active' : ''}
                     onClick={() => setActiveTab('servers')}
                   >
-                    Versions
+                    Phiên bản
                   </button>
                   <button
                     type="button"
                     className={activeTab === 'cast' ? 'active' : ''}
                     onClick={() => setActiveTab('cast')}
                   >
-                    Cast
+                    Diễn viên
                   </button>
                 </nav>
 
@@ -161,7 +161,7 @@ export default function MovieDetailPage() {
                         ))
                       )
                     ) : (
-                      <div className="reference-detail-empty">Episodes are being updated.</div>
+                      <div className="reference-detail-empty">Danh sách tập đang được cập nhật.</div>
                     )}
                   </div>
                 )}
@@ -179,11 +179,11 @@ export default function MovieDetailPage() {
                           to={`/watch/${movie.slug}?server=${serverIndex + 1}`}
                           className="reference-server-button"
                         >
-                          Watch this version
+                          Xem phiên bản này
                         </Link>
                       </article>
                     )) : (
-                      <div className="reference-detail-empty">Versions are being updated.</div>
+                      <div className="reference-detail-empty">Danh sách phiên bản đang được cập nhật.</div>
                     )}
                   </div>
                 )}
@@ -196,14 +196,14 @@ export default function MovieDetailPage() {
                         <p>{person}</p>
                       </div>
                     )) : (
-                      <div className="reference-detail-empty">Cast information is being updated.</div>
+                      <div className="reference-detail-empty">Thông tin diễn viên đang được cập nhật.</div>
                     )}
                   </div>
                 )}
               </section>
 
               <section className="reference-server-section">
-                <h2>Available versions</h2>
+                <h2>Các phiên bản hiện có</h2>
                 <div className="reference-server-grid">
                   {(movie.servers?.length ?? 0) > 0 ? movie.servers.map((server, serverIndex) => (
                     <article key={server.name} className="reference-server-card">
@@ -216,11 +216,11 @@ export default function MovieDetailPage() {
                         to={`/watch/${movie.slug}?server=${serverIndex + 1}`}
                         className="reference-server-button"
                       >
-                        Watch this version
+                        Xem phiên bản này
                       </Link>
                     </article>
                   )) : (
-                    <div className="reference-detail-empty">Versions are being updated.</div>
+                    <div className="reference-detail-empty">Danh sách phiên bản đang được cập nhật.</div>
                   )}
                 </div>
               </section>

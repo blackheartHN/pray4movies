@@ -1,4 +1,4 @@
-export const API_BASE_URL = 'http://localhost:5180'
+export const API_BASE_URL = import.meta.env.DEV ? '' : 'http://localhost:5180'
 
 async function getJson(path, signal) {
   const response = await fetch(`${API_BASE_URL}${path}`, { signal })

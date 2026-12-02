@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CategoryMovieCard from '../components/CategoryMovieCard'
 import SiteHeader from '../components/SiteHeader'
-import { getCategories, getCountries, getLatestMovies, getMoviesByCategory, getMoviesByCountry, getSeriesMovies, getSingleMovies, getTrendingMovies } from '../services/movieApi'
+import { getCategories, getCountries, getLatestMovies, getMovieDetail, getMoviesByCategory, getMoviesByCountry, getSeriesMovies, getSingleMovies, getTrendingMovies } from '../services/movieApi'
 import './HomePage.css'
 
 const popularGenresFallback = [
@@ -14,12 +14,12 @@ const popularGenresFallback = [
   { slug: 'phieu-luu', name: 'Phiêu Lưu' },
 ]
 const featuredCountriesFallback = [
-  { slug: 'han-quoc', name: 'South Korea' },
-  { slug: 'nhat-ban', name: 'Japan' },
-  { slug: 'trung-quoc', name: 'China' },
-  { slug: 'viet-nam', name: 'Vietnam' },
-  { slug: 'hong-kong', name: 'Hong Kong' },
-  { slug: 'thai-lan', name: 'Thailand' },
+  { slug: 'han-quoc', name: 'Hàn Quốc' },
+  { slug: 'nhat-ban', name: 'Nhật Bản' },
+  { slug: 'trung-quoc', name: 'Trung Quốc' },
+  { slug: 'viet-nam', name: 'Việt Nam' },
+  { slug: 'hong-kong', name: 'Hồng Kông' },
+  { slug: 'thai-lan', name: 'Thái Lan' },
 ]
 
 function scrollLatestMovies(track, direction) {
@@ -40,13 +40,19 @@ function scrollLatestMovies(track, direction) {
   }
 }
 
+function getPlainText(value) {
+  if (!value) return ''
+  const document = new DOMParser().parseFromString(value, 'text/html')
+  return document.body.textContent?.replace(/\s+/g, ' ').trim() || ''
+}
+
 function getMovieBadge(movie, badgeType) {
-  if (badgeType === 'new') return 'NEW'
+  if (badgeType === 'new') return 'MỚI'
 
   const length = movie.length || ''
-  if (/\bfull\b/i.test(length)) return 'FULL'
+  if (/\bfull\b/i.test(length)) return 'TRỌN BỘ'
   const episode = length.match(/(?:tập|episode|ep)\s*([\d]+)/i)
-  if (episode) return `EP ${episode[1]}`
+  if (episode) return `TẬP ${episode[1]}`
   return null
 }
 
@@ -180,14 +186,14 @@ function LatestMoviesCarousel({ movies, badgeType, showSeriesStatus = false, lan
       >
         {movies.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} badge={getMovieBadge(movie, badgeType)} showSeriesStatus={showSeriesStatus} landscape={landscape} />)}
       </div>
-      <div className="latest-carousel-controls" aria-label="Latest movie navigation">
+      <div className="latest-carousel-controls" aria-label="Điều hướng phim mới nhất">
         {!landscape && canScrollLeft && (
-          <button className="latest-carousel-arrow latest-carousel-arrow--left" type="button" aria-label="Previous movies" onClick={() => scrollLatestMovies(trackRef.current, -1)}>
+          <button className="latest-carousel-arrow latest-carousel-arrow--left" type="button" aria-label="Phim trước" onClick={() => scrollLatestMovies(trackRef.current, -1)}>
             <span aria-hidden="true">←</span>
           </button>
         )}
         {!landscape && canScrollRight && (
-          <button className="latest-carousel-arrow latest-carousel-arrow--right" type="button" aria-label="Next movies" onClick={() => scrollLatestMovies(trackRef.current, 1)}>
+          <button className="latest-carousel-arrow latest-carousel-arrow--right" type="button" aria-label="Phim tiếp theo" onClick={() => scrollLatestMovies(trackRef.current, 1)}>
             <span aria-hidden="true">→</span>
           </button>
         )}
@@ -198,6 +204,7 @@ function LatestMoviesCarousel({ movies, badgeType, showSeriesStatus = false, lan
 
 export default function HomePage() {
   const [movies, setMovies] = useState([])
+  const [featuredMovieDetail, setFeaturedMovieDetail] = useState(null)
   const [categories, setCategories] = useState([])
   const [countries, setCountries] = useState([])
   const [seriesMovies, setSeriesMovies] = useState([])
@@ -215,7 +222,16 @@ export default function HomePage() {
     const controller = new AbortController()
 
     getLatestMovies(1, controller.signal)
-      .then((data) => setMovies(data))
+      .then((data) => {
+        setMovies(data)
+        if (data.length > 0) {
+          getMovieDetail(data[0].slug, controller.signal)
+            .then(setFeaturedMovieDetail)
+            .catch((error) => {
+              if (error.name !== 'AbortError') setFeaturedMovieDetail(null)
+            })
+        }
+      })
       .catch((error) => {
         console.error('Movie fetch failed:', error)
         setMovies([])
@@ -306,6 +322,9 @@ export default function HomePage() {
     .filter((movie) => Number.parseFloat(movie.tmdbRating) > 0 && Number.parseInt(movie.tmdbVoteCount, 10) > 0)
     .sort((a, b) => Number.parseFloat(b.tmdbRating) - Number.parseFloat(a.tmdbRating))
     .slice(0, 10)
+  const featuredMovie = movies[0]
+    ? { ...movies[0], ...(featuredMovieDetail?.slug === movies[0].slug ? featuredMovieDetail : {}) }
+    : null
 
   function RankedMovieList({ title, movies: rankedMovies, metric }) {
     const [page, setPage] = useState(0)
@@ -338,7 +357,7 @@ export default function HomePage() {
             {pageCount > 1 && <div className="ranking-page-dots">{Array.from({ length: pageCount }, (_, index) => <span key={index} className={index === page ? 'active' : ''} />)}</div>}
           </>
         ) : (
-          <div className="ranking-empty">No movies available right now.</div>
+          <div className="ranking-empty">Hiện chưa có phim.</div>
         )}
       </div>
     )
@@ -349,7 +368,7 @@ export default function HomePage() {
       <div className="app-shell home-shell">
         <SiteHeader />
         <main className="page-content">
-          <div className="search-status">Loading movies...</div>
+          <div className="search-status">Đang tải phim...</div>
         </main>
       </div>
     )
@@ -363,28 +382,39 @@ export default function HomePage() {
           <section
             className="hero-panel"
           >
-            <div className="hero-backdrop-blur" style={{ backgroundImage: `url(${movies[0].backdropUrl || movies[0].image || movies[0].posterUrl})` }} />
-            <img className="hero-backdrop" src={movies[0].backdropUrl || movies[0].image || movies[0].posterUrl} alt="" aria-hidden="true" fetchPriority="high" />
+            <div className="hero-backdrop-blur" style={{ backgroundImage: `url(${featuredMovie.backdropUrl || featuredMovie.image || featuredMovie.posterUrl})` }} />
+            <img className="hero-backdrop" src={featuredMovie.backdropUrl || featuredMovie.image || featuredMovie.posterUrl} alt="" aria-hidden="true" fetchPriority="high" />
             <div className="hero-overlay" />
             <div className="hero-copy">
-              <span className="eyebrow">Latest update</span>
-              <h1>{movies[0].title}</h1>
+              <span className="eyebrow">Mới cập nhật</span>
+              <h1>{featuredMovie.title}</h1>
 
-              <div className="meta-row">
-                <span>{movies[0].genre}</span>
-                <span>{movies[0].year}</span>
-                <span>{movies[0].length}</span>
-                <span>★ {movies[0].rating}</span>
+              {featuredMovie.originName && <div className="hero-original-name">{featuredMovie.originName}</div>}
+              {getPlainText(featuredMovie.description) && <p className="hero-introduction">{getPlainText(featuredMovie.description)}</p>}
+
+              <div className="hero-taxonomy">
+                {featuredMovie.genre && featuredMovie.genre !== 'Unknown' && (
+                  <div><span>Thể loại</span>{featuredMovie.genre}</div>
+                )}
+                {featuredMovie.country && (
+                  <div><span>Quốc gia</span>{featuredMovie.country}</div>
+                )}
               </div>
 
-              <p>{movies[0].description}</p>
+              <div className="meta-row hero-meta-row">
+                {featuredMovie.year && featuredMovie.year !== 'N/A' && <span>{featuredMovie.year}</span>}
+                {featuredMovie.length && featuredMovie.length !== 'N/A' && <span>{featuredMovie.length}</span>}
+                {Number.parseFloat(featuredMovie.tmdbRating || featuredMovie.rating) > 0 && (
+                  <span>★ {featuredMovie.tmdbRating || featuredMovie.rating}</span>
+                )}
+              </div>
 
               <div className="cta-row">
-                <Link to={`/watch/${movies[0].slug}`} className="primary-btn large">
-                  <span aria-hidden="true">▶</span> Watch now
+                <Link to={`/watch/${featuredMovie.slug}`} className="primary-btn large">
+                  <span aria-hidden="true">▶</span> Xem ngay
                 </Link>
-                <Link to={`/movie/${movies[0].slug}`} className="ghost-btn large">
-                  <span aria-hidden="true">ⓘ</span> More info
+                <Link to={`/movie/${featuredMovie.slug}`} className="ghost-btn large">
+                  <span aria-hidden="true">ⓘ</span> Thông tin
                 </Link>
               </div>
             </div>
@@ -393,9 +423,9 @@ export default function HomePage() {
           </section>
         )}
 
-        <section className="section-block">
+        <section className="section-block genre-section">
           <div className="section-head">
-            <h2>Popular genres</h2>
+            <h2>Thể loại phổ biến</h2>
           </div>
           <div className="genre-row">
             {popularGenres.map((genre) => (
@@ -408,11 +438,11 @@ export default function HomePage() {
 
         <section className="section-block latest-section">
           <div className="section-head">
-            <h2>Latest movies</h2>
+            <h2>Phim mới nhất</h2>
           </div>
 
           {movies.length === 0 ? (
-            <div className="search-status">No movies available right now.</div>
+            <div className="search-status">Hiện chưa có phim.</div>
           ) : (
             <LatestMoviesCarousel movies={movies} badgeType="new" />
           )}
@@ -420,7 +450,7 @@ export default function HomePage() {
 
         <section className="section-block country-section">
           <div className="section-head">
-            <h2>Explore by country</h2>
+            <h2>Phim theo quốc gia</h2>
           </div>
           <div className="country-row">
             {featuredCountries.map((country) => (
@@ -451,9 +481,9 @@ export default function HomePage() {
             <h2>Anime</h2>
           </div>
           {isAnimeLoading ? (
-            <div className="search-status">Loading anime...</div>
+            <div className="search-status">Đang tải anime...</div>
           ) : animeMovies.length === 0 ? (
-            <div className="search-status">No anime available right now.</div>
+            <div className="search-status">Hiện chưa có phim anime.</div>
           ) : (
             <LatestMoviesCarousel movies={animeMovies} landscape />
           )}
@@ -462,12 +492,12 @@ export default function HomePage() {
         <section className="section-block movie-type-section">
           <div className="section-head">
             <h2>Phim Lẻ</h2>
-            <Link className="section-view-all" to="/movies/phim-le">View all <span aria-hidden="true">›</span></Link>
+            <Link className="section-view-all" to="/movies/phim-le">Xem tất cả <span aria-hidden="true">›</span></Link>
           </div>
           {isSingleLoading ? (
-            <div className="search-status">Loading movies...</div>
+            <div className="search-status">Đang tải phim...</div>
           ) : singleMovies.length === 0 ? (
-            <div className="search-status">No movies available right now.</div>
+            <div className="search-status">Hiện chưa có phim.</div>
           ) : (
             <LatestMoviesCarousel movies={singleMovies} />
           )}
@@ -476,12 +506,12 @@ export default function HomePage() {
         <section className="section-block movie-type-section landscape-section">
           <div className="section-head">
             <h2>Hàn Quốc</h2>
-            <Link className="section-view-all" to="/country/han-quoc">View all <span aria-hidden="true">›</span></Link>
+            <Link className="section-view-all" to="/country/han-quoc">Xem tất cả <span aria-hidden="true">›</span></Link>
           </div>
           {isKoreanLoading ? (
-            <div className="search-status">Loading Korean films...</div>
+            <div className="search-status">Đang tải phim Hàn Quốc...</div>
           ) : koreanMovies.length === 0 ? (
-            <div className="search-status">No Korean films available right now.</div>
+            <div className="search-status">Hiện chưa có phim Hàn Quốc.</div>
           ) : (
             <LatestMoviesCarousel movies={koreanMovies} landscape />
           )}
@@ -490,12 +520,12 @@ export default function HomePage() {
         <section className="section-block movie-type-section">
           <div className="section-head">
             <h2>Phim Bộ</h2>
-            <Link className="section-view-all" to="/movies/phim-bo">View all <span aria-hidden="true">›</span></Link>
+            <Link className="section-view-all" to="/movies/phim-bo">Xem tất cả <span aria-hidden="true">›</span></Link>
           </div>
           {isSeriesLoading ? (
-            <div className="search-status">Loading series...</div>
+            <div className="search-status">Đang tải phim bộ...</div>
           ) : seriesMovies.length === 0 ? (
-            <div className="search-status">No series available right now.</div>
+            <div className="search-status">Hiện chưa có phim bộ.</div>
           ) : (
             <LatestMoviesCarousel movies={seriesMovies} showSeriesStatus />
           )}

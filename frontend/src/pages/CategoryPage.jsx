@@ -79,27 +79,27 @@ export default function CategoryPage() {
         <section className="section-block">
           <div className="section-head category-heading">
             <div>
-              <Link className="category-back-link" to="/">‹ Home</Link>
+              <Link className="category-back-link" to="/">‹ Trang chủ</Link>
               <h1>{title}</h1>
-              <p>{result.totalItems > 0 ? `${result.totalItems} films` : 'Films in this genre'}</p>
+              <p>{result.totalItems > 0 ? `${result.totalItems} phim` : 'Phim thuộc thể loại này'}</p>
             </div>
-            <span className="category-tag">GENRE</span>
+            <span className="category-tag">THỂ LOẠI</span>
           </div>
 
           {isLoading ? (
-            <div className="search-status">Loading {title} films...</div>
+            <div className="search-status">Đang tải phim {title}...</div>
           ) : hasError ? (
-            <div className="search-status">Could not load films in this genre. Please try again.</div>
+            <div className="search-status">Không thể tải phim thuộc thể loại này. Vui lòng thử lại.</div>
           ) : result.items.length === 0 ? (
-            <div className="search-status">No films found in this genre.</div>
+            <div className="search-status">Không tìm thấy phim thuộc thể loại này.</div>
           ) : (
             <>
               <div className="category-movie-grid">
                 {result.items.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} />)}
               </div>
               {totalPages > 1 && (
-                <nav className="category-pagination" aria-label="Category pages">
-                  <button className="category-page-arrow" type="button" aria-label="Previous page" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>
+                <nav className="category-pagination" aria-label="Trang thể loại">
+                  <button className="category-page-arrow" type="button" aria-label="Trang trước" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>
                     <span aria-hidden="true">←</span>
                   </button>
                   <div className="category-page-numbers">
@@ -110,7 +110,7 @@ export default function CategoryPage() {
                         className={`category-page-number${item === requestedPage ? ' active' : ''}`}
                         type="button"
                         key={item}
-                        aria-label={`Page ${item}`}
+                        aria-label={`Trang ${item}`}
                         aria-current={item === requestedPage ? 'page' : undefined}
                         onClick={() => goToPage(item)}
                       >
@@ -118,7 +118,7 @@ export default function CategoryPage() {
                       </button>
                     ))}
                   </div>
-                  <button className="category-page-arrow" type="button" aria-label="Next page" disabled={requestedPage >= totalPages} onClick={() => goToPage(requestedPage + 1)}>
+                  <button className="category-page-arrow" type="button" aria-label="Trang tiếp theo" disabled={requestedPage >= totalPages} onClick={() => goToPage(requestedPage + 1)}>
                     <span aria-hidden="true">→</span>
                   </button>
                 </nav>

@@ -58,19 +58,19 @@ export default function SearchBox() {
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           onBlur={() => window.setTimeout(() => setIsOpen(false), 150)}
-          placeholder="Search movies..."
+          placeholder="Tìm phim..."
           className="search-input"
-          aria-label="Search movies"
+          aria-label="Tìm phim"
         />
-        <button type="submit" className="search-button" aria-label="Submit movie search">
-          <span>Search</span><span className="search-button-arrow" aria-hidden="true">↵</span>
+        <button type="submit" className="search-button" aria-label="Tìm kiếm phim">
+          <span>Tìm kiếm</span><span className="search-button-arrow" aria-hidden="true">↵</span>
         </button>
       </form>
 
       {isOpen && (
         <div className="search-dropdown">
           {suggestions.length === 0 ? (
-            <div className="search-empty">No suggestions found</div>
+            <div className="search-empty">Không tìm thấy gợi ý</div>
           ) : suggestions.map((movie) => (
             <Link
               key={movie.id}

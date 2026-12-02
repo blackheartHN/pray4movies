@@ -18,4 +18,5 @@ public record MovieDto(
     string TmdbRating = "",
     string TmdbVoteCount = "",
     string EpisodeCurrent = "",
-    string ViewCount = "");
+    string ViewCount = "",
+    string Country = "");

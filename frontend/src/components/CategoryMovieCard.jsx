@@ -7,14 +7,14 @@ export default function CategoryMovieCard({ movie, badge, showSeriesStatus = fal
   const originalName = movie.originName?.trim()
   const episodeCurrent = movie.episodeCurrent?.trim() || ''
   const posterBadge = showSeriesStatus
-    ? (episodeCurrent.toLowerCase() === 'full' ? 'FULL' : episodeCurrent)
+    ? (episodeCurrent.toLowerCase() === 'full' ? 'TRỌN BỘ' : episodeCurrent)
     : badge
 
   return (
     <article className="category-movie">
       <Link to={`/movie/${movie.slug}`} className="category-movie-link" draggable={landscape ? false : undefined}>
         <div className="category-movie-poster">
-          {image && <img src={image} alt={`${movie.title} poster`} loading="lazy" />}
+          {image && <img src={image} alt={landscape ? `${movie.title} ảnh nền` : `${movie.title} áp phích`} loading="lazy" />}
           {posterBadge && <span className="movie-poster-badge">{posterBadge}</span>}
           {rank && <span className="movie-rank-badge">{rank}</span>}
         </div>

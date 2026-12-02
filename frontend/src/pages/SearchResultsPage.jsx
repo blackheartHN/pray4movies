@@ -51,25 +51,25 @@ export default function SearchResultsPage() {
         <section className="section-block">
           <div className="section-head category-heading">
             <div>
-              <Link className="category-back-link" to="/">‹ Home</Link>
-              <h1>Search results</h1>
-              <p>{keyword ? `Results for “${keyword}”` : 'Search for a film by title'}</p>
+              <Link className="category-back-link" to="/">‹ Trang chủ</Link>
+              <h1>Kết quả tìm kiếm</h1>
+              <p>{keyword ? `Kết quả cho “${keyword}”` : 'Tìm phim theo tên'}</p>
             </div>
-            <span className="category-tag">SEARCH</span>
+            <span className="category-tag">TÌM KIẾM</span>
           </div>
 
-          {isLoading ? <div className="search-status">Searching...</div>
-            : hasError ? <div className="search-status">Could not search movies. Please try again.</div>
-              : results.length === 0 ? <div className="search-status">No movies found for “{keyword}”.</div>
+          {isLoading ? <div className="search-status">Đang tìm kiếm...</div>
+            : hasError ? <div className="search-status">Không thể tìm phim. Vui lòng thử lại.</div>
+              : results.length === 0 ? <div className="search-status">Không tìm thấy phim nào cho “{keyword}”.</div>
                 : <>
                   <div className="category-movie-grid">
                     {results.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} />)}
                   </div>
                   {(requestedPage > 1 || results.length === 24) && (
-                    <nav className="category-pagination" aria-label="Search result pages">
-                      <button className="category-page-arrow" type="button" aria-label="Previous page" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>←</button>
+                    <nav className="category-pagination" aria-label="Trang kết quả tìm kiếm">
+                      <button className="category-page-arrow" type="button" aria-label="Trang trước" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>←</button>
                       <button className="category-page-number active" type="button" aria-current="page" disabled>{requestedPage}</button>
-                      <button className="category-page-arrow" type="button" aria-label="Next page" disabled={results.length < 24} onClick={() => goToPage(requestedPage + 1)}>→</button>
+                      <button className="category-page-arrow" type="button" aria-label="Trang tiếp theo" disabled={results.length < 24} onClick={() => goToPage(requestedPage + 1)}>→</button>
                     </nav>
                   )}
                 </>}

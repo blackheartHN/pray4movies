@@ -6,8 +6,8 @@ import { getSeriesMovies, getSingleMovies } from '../services/movieApi'
 import './CategoryPage.css'
 
 const movieTypes = {
-  'phim-le': { title: 'Phim Lẻ', description: 'Feature films', getMovies: getSingleMovies },
-  'phim-bo': { title: 'Phim Bộ', description: 'Series and ongoing shows', getMovies: getSeriesMovies },
+  'phim-le': { title: 'Phim Lẻ', description: 'Phim điện ảnh', getMovies: getSingleMovies },
+  'phim-bo': { title: 'Phim Bộ', description: 'Phim bộ và phim đang phát sóng', getMovies: getSeriesMovies },
 }
 
 function getPaginationItems(currentPage, totalPages) {
@@ -64,7 +64,7 @@ export default function MovieTypePage() {
     return (
       <div className="app-shell">
         <SiteHeader />
-        <main className="page-content category-page"><div className="search-status">This movie list is not available.</div></main>
+        <main className="page-content category-page"><div className="search-status">Danh sách phim này hiện không khả dụng.</div></main>
       </div>
     )
   }
@@ -76,29 +76,29 @@ export default function MovieTypePage() {
         <section className="section-block">
           <div className="section-head category-heading">
             <div>
-              <Link className="category-back-link" to="/">‹ Home</Link>
+              <Link className="category-back-link" to="/">‹ Trang chủ</Link>
               <h1>{movieType.title}</h1>
-              <p>{result.totalItems > 0 ? `${result.totalItems} films` : movieType.description}</p>
+              <p>{result.totalItems > 0 ? `${result.totalItems} phim` : movieType.description}</p>
             </div>
-            <span className="category-tag">MOVIES</span>
+            <span className="category-tag">PHIM</span>
           </div>
 
-          {isLoading ? <div className="search-status">Loading {movieType.title}...</div>
-            : hasError ? <div className="search-status">Could not load this movie list. Please try again.</div>
-              : result.items.length === 0 ? <div className="search-status">No films found.</div>
+          {isLoading ? <div className="search-status">Đang tải {movieType.title}...</div>
+            : hasError ? <div className="search-status">Không thể tải danh sách phim. Vui lòng thử lại.</div>
+              : result.items.length === 0 ? <div className="search-status">Không tìm thấy phim.</div>
                 : <>
                   <div className="category-movie-grid">
                     {result.items.map((movie) => <CategoryMovieCard key={movie.id} movie={movie} />)}
                   </div>
                   {totalPages > 1 && (
-                    <nav className="category-pagination" aria-label={`${movieType.title} pages`}>
-                      <button className="category-page-arrow" type="button" aria-label="Previous page" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>←</button>
+                    <nav className="category-pagination" aria-label={`Trang ${movieType.title}`}>
+                      <button className="category-page-arrow" type="button" aria-label="Trang trước" disabled={requestedPage <= 1} onClick={() => goToPage(requestedPage - 1)}>←</button>
                       <div className="category-page-numbers">
                         {paginationItems.map((item, index) => item === 'ellipsis'
                           ? <span className="category-page-ellipsis" key={`ellipsis-${index}`} aria-hidden="true">…</span>
                           : <button className={`category-page-number${item === requestedPage ? ' active' : ''}`} type="button" key={item} aria-current={item === requestedPage ? 'page' : undefined} onClick={() => goToPage(item)}>{item}</button>)}
                       </div>
-                      <button className="category-page-arrow" type="button" aria-label="Next page" disabled={requestedPage >= totalPages} onClick={() => goToPage(requestedPage + 1)}>→</button>
+                      <button className="category-page-arrow" type="button" aria-label="Trang tiếp theo" disabled={requestedPage >= totalPages} onClick={() => goToPage(requestedPage + 1)}>→</button>
                     </nav>
                   )}
                 </>}

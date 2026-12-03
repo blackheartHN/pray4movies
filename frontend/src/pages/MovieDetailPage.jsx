@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import SiteHeader from '../components/SiteHeader'
 import { getMovieDetail } from '../services/movieApi'
+import * as accountApi from '../services/accountApi'
+import { useAuth } from '../context/AuthContext'
 import './MovieDetailPage.css'
+import MovieCommentsSection from '../components/MovieComments/MovieCommentsSection'
 
 function getPlainText(value) {
   if (!value) return ''
@@ -15,6 +18,10 @@ export default function MovieDetailPage() {
   const [movie, setMovie] = useState(null)
   const [detailError, setDetailError] = useState('')
   const [activeTab, setActiveTab] = useState('episodes')
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const isLoggedIn = Boolean(user?.id)
+  const [isFavorite, setIsFavorite] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -29,6 +36,36 @@ export default function MovieDetailPage() {
 
     return () => controller.abort()
   }, [movieSlug])
+
+  useEffect(() => {
+    if (!isLoggedIn || !movieSlug) return
+    accountApi.isFavorite(movieSlug)
+      .then((result) => setIsFavorite(Boolean(result.exists)))
+      .catch(() => setIsFavorite(false))
+  }, [isLoggedIn, movieSlug])
+
+  const handleFavoriteToggle = async () => {
+    if (!isLoggedIn) {
+      navigate('/login', { state: { from: window.location.pathname } })
+      return
+    }
+
+    try {
+      if (isFavorite) {
+        await accountApi.removeFavorite(movieSlug)
+        setIsFavorite(false)
+      } else {
+        await accountApi.addFavorite({
+          movieSlug,
+          movieTitle: movie?.title,
+          posterUrl: movie?.posterUrl || movie?.image,
+        })
+        setIsFavorite(true)
+      }
+    } catch (error) {
+      setDetailError(error.message)
+    }
+  }
 
   if (detailError) {
     return <div className="detail-shell"><SiteHeader /><div className="search-status">{detailError}</div></div>
@@ -103,8 +140,14 @@ export default function MovieDetailPage() {
                     </a>
                   )}
 
-                  <button type="button" className="reference-circle-action" aria-label="Yêu thích" title="Yêu thích">
-                    ♥
+                  <button
+                    type="button"
+                    className="reference-circle-action"
+                    aria-label={isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+                    title={isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+                    onClick={handleFavoriteToggle}
+                  >
+                    {isFavorite ? '♥' : '♡'}
                   </button>
 
                   <button type="button" className="reference-circle-action" aria-label="Thêm vào danh sách" title="Thêm vào danh sách">
@@ -132,13 +175,6 @@ export default function MovieDetailPage() {
                   </button>
                   <button
                     type="button"
-                    className={activeTab === 'servers' ? 'active' : ''}
-                    onClick={() => setActiveTab('servers')}
-                  >
-                    Phiên bản
-                  </button>
-                  <button
-                    type="button"
                     className={activeTab === 'cast' ? 'active' : ''}
                     onClick={() => setActiveTab('cast')}
                   >
@@ -162,28 +198,6 @@ export default function MovieDetailPage() {
                       )
                     ) : (
                       <div className="reference-detail-empty">Danh sách tập đang được cập nhật.</div>
-                    )}
-                  </div>
-                )}
-
-                {activeTab === 'servers' && (
-                  <div className="reference-server-grid">
-                    {(movie.servers?.length ?? 0) > 0 ? movie.servers.map((server, serverIndex) => (
-                      <article key={server.name} className="reference-server-card">
-                        <div className="reference-server-mark">{serverIndex === 0 ? 'HQ' : 'ALT'}</div>
-                        <div>
-                          <h3>{server.name}</h3>
-                          <p>{serverIndex === 0 ? 'Primary high-quality source' : 'Alternative playback source'}</p>
-                        </div>
-                        <Link
-                          to={`/watch/${movie.slug}?server=${serverIndex + 1}`}
-                          className="reference-server-button"
-                        >
-                          Xem phiên bản này
-                        </Link>
-                      </article>
-                    )) : (
-                      <div className="reference-detail-empty">Danh sách phiên bản đang được cập nhật.</div>
                     )}
                   </div>
                 )}
@@ -224,6 +238,8 @@ export default function MovieDetailPage() {
                   )}
                 </div>
               </section>
+
+              <MovieCommentsSection movieSlug={movie.slug} movieTitle={movie.title} />
             </div>
           </div>
         </section>

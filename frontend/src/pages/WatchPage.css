@@ -11,4 +11,3 @@
 .episode-button { min-height:44px; border:1px solid rgba(255,255,255,.09); border-radius:10px; background:rgba(255,255,255,.04); color:white; cursor:pointer; }
 .episode-button.active { border-color:rgba(250,204,21,.9); background:linear-gradient(135deg,#fef08a,#facc15 58%,#eab308); color:#111827; font-weight:800; }
 @media (max-width:640px){.watch-heading{align-items:start;flex-direction:column}.watch-heading h1{font-size:2rem}.video-frame{border-radius:12px}}
-@media (max-width:640px){.watch-page{width:calc(100% - 24px);padding-bottom:32px}.watch-heading{gap:10px;margin:12px 0 16px}.watch-heading h1{font-size:clamp(1.55rem,7vw,2rem);line-height:1.12}.episode-panel{margin-top:16px;padding:16px 12px;border-radius:14px}.episode-server h2{font-size:1rem}.episode-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:7px}.episode-button{min-height:42px;font-size:.78rem}}

@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import SiteHeader from '../components/SiteHeader'
 import { getMovieDetail } from '../services/movieApi'
+import * as accountApi from '../services/accountApi'
+import { useAuth } from '../context/AuthContext'
 import './WatchPage.css'
 
 export default function WatchPage() {
   const { movieSlug } = useParams()
+  const { user } = useAuth()
   const [movie, setMovie] = useState(null)
   const [selectedEpisode, setSelectedEpisode] = useState(null)
   const [watchError, setWatchError] = useState('')
@@ -22,14 +25,26 @@ export default function WatchPage() {
         setSelectedEpisode(data.servers?.[0]?.episodes?.[0] ?? null)
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') setWatchError('Không thể tải thông tin phim.')
+        if (error.name !== 'AbortError') setWatchError('Failed to load movie details')
       })
 
     return () => controller.abort()
   }, [movieSlug])
 
+  useEffect(() => {
+    if (!user || !movie || !selectedEpisode) return
+
+    accountApi.updateWatchHistory({
+      movieSlug,
+      movieTitle: movie.title,
+      posterUrl: movie.posterUrl || movie.image,
+      episodeSlug: selectedEpisode.slug,
+      episodeName: selectedEpisode.name,
+    }).catch(() => {})
+  }, [user, movie, selectedEpisode, movieSlug])
+
   if (watchError) return <div className="watch-shell"><SiteHeader compact /><div className="watch-status">{watchError}</div></div>
-  if (!movie) return <div className="watch-shell"><SiteHeader compact /><div className="watch-status">Đang tải trình phát...</div></div>
+  if (!movie) return <div className="watch-shell"><SiteHeader compact /><div className="watch-status">Loading player...</div></div>
 
   return (
     <div className="watch-shell">
@@ -37,10 +52,10 @@ export default function WatchPage() {
       <main className="watch-page">
         <div className="watch-heading">
           <div>
-            <span className="eyebrow">Đang phát</span>
+            <span className="eyebrow">Now playing</span>
             <h1>{movie.title}</h1>
           </div>
-          <Link to={`/movie/${movieSlug}`} className="ghost-btn">Quay lại chi tiết phim</Link>
+          <Link to={`/movie/${movieSlug}`} className="ghost-btn">Back to details</Link>
         </div>
 
         {selectedEpisode?.embedUrl ? (
@@ -53,7 +68,7 @@ export default function WatchPage() {
             />
           </div>
         ) : (
-          <div className="watch-status">Hiện không có tập phim nào để phát.</div>
+          <div className="watch-status">No playable episode is available.</div>
         )}
 
         {(movie.servers?.length ?? 0) > 0 && (

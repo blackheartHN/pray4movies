@@ -4,8 +4,8 @@
   background: #0a0a0f;
   --surface: #1a2035;
   --surface-raised: #202740;
-  --accent: #2dd4bf;
-  --accent-strong: #0f766e;
+  --accent: #facc15;
+  --accent-strong: #eab308;
   --muted: #94a3b8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -14,7 +14,10 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: rgba(94,234,212,.38) #09090f; }
+html::-webkit-scrollbar { width: 8px; }
+html::-webkit-scrollbar-track { background: #09090f; }
+html::-webkit-scrollbar-thumb { border: 2px solid #09090f; border-radius: 999px; background: linear-gradient(180deg, rgba(94,234,212,.58), rgba(45,212,191,.28)); }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #0a0a0f; }
 button, a { font: inherit; }
 img { max-width: 100%; display: block; }
@@ -24,7 +27,7 @@ h1, h2, h3, p { margin-top: 0; }
 .app-shell {
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -15%, rgba(45, 212, 191, 0.09), transparent 36%),
+    radial-gradient(ellipse at 50% -15%, rgba(250, 204, 21, 0.09), transparent 36%),
     linear-gradient(180deg, #0a0a0f 0%, #111827 58%, #0a0a0f 100%);
   color: #f9fafb;
 }
@@ -51,8 +54,8 @@ h1, h2, h3, p { margin-top: 0; }
 .play-button:hover { transform: translateY(-1px); }
 
 .primary-btn {
-  background: linear-gradient(135deg, #164e63, #0f766e 54%, #0f3b52);
-  color: #ecfeff;
+  background: linear-gradient(135deg, #fef08a, #facc15 54%, #eab308);
+  color: #111827;
   border-radius: 999px;
   padding: 0.8rem 1.4rem;
   font-weight: 700;
@@ -99,9 +102,9 @@ h1, h2, h3, p { margin-top: 0; }
   margin-bottom: 16px;
   padding: 0.5rem 0.9rem;
   border-radius: 999px;
-  background: rgba(20, 184, 166, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.24);
-  color: #99f6e4;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.24);
+  color: #fde68a;
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -122,11 +125,11 @@ h1, h2, h3, p { margin-top: 0; }
 
 .section-head h2 { font-size: clamp(1.3rem, 2vw, 2rem); }
 
-.section-head a { color: #5eead4; text-decoration: none; font-size: 0.9rem; }
+.section-head a { color: #facc15; text-decoration: none; font-size: 0.9rem; }
 .section-head a:hover { color: #fef08a; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-::selection { background: rgba(45, 212, 191, 0.3); color: white; }
+::selection { background: rgba(250, 204, 21, 0.3); color: white; }
 
 .search-status {
   min-height: 180px;

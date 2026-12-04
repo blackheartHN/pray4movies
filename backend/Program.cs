@@ -475,6 +475,13 @@ accountComments.MapDelete("/{commentId}", async (Guid commentId, ClaimsPrincipal
     return Results.NoContent();
 });
 
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync();
+}
+
 app.Run();
 
 static CommentDto ToCommentDto(MovieComment comment, Guid? currentUserId, int replyCount) =>

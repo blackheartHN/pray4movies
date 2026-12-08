@@ -23,7 +23,7 @@ export default function SearchBox() {
     const timer = window.setTimeout(() => {
       searchMovies(keyword, 1, 6, controller.signal)
         .then((data) => {
-          setSuggestions(data)
+          setSuggestions(data.items || [])
           setIsOpen(true)
           setHasSearched(true)
         })

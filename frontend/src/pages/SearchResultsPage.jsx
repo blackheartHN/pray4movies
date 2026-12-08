@@ -1,57 +1,67 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import MovieCard from '../components/MovieCard'
-import SiteHeader from '../components/SiteHeader'
+import CatalogPage from '../components/CatalogPage'
 import { searchMovies } from '../services/movieApi'
-import './SearchResultsPage.css'
+
+const emptyResult = (page) => ({ items: [], totalItems: 0, currentPage: page, totalPages: 1 })
 
 export default function SearchResultsPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const keyword = (searchParams.get('q') || '').trim()
-  const [results, setResults] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
+  const requestedPage = Math.floor(Math.max(1, Number(searchParams.get('page')) || 1))
+  const [result, setResult] = useState(emptyResult(requestedPage))
+  const [isLoading, setIsLoading] = useState(Boolean(keyword))
+  const [hasError, setHasError] = useState(false)
 
   useEffect(() => {
     if (!keyword) {
-      setResults([])
+      setResult(emptyResult(requestedPage))
       setIsLoading(false)
-      return
+      setHasError(false)
+      return undefined
     }
 
     const controller = new AbortController()
     setIsLoading(true)
+    setHasError(false)
 
-    searchMovies(keyword, 1, 24, controller.signal)
-      .then(setResults)
+    searchMovies(keyword, requestedPage, 24, controller.signal)
+      .then(setResult)
       .catch((error) => {
-        if (error.name !== 'AbortError') setResults([])
+        if (error.name !== 'AbortError') {
+          setResult(emptyResult(requestedPage))
+          setHasError(true)
+        }
       })
-      .finally(() => setIsLoading(false))
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
 
     return () => controller.abort()
-  }, [keyword])
+  }, [keyword, requestedPage])
+
+  function goToPage(page) {
+    const next = new URLSearchParams(searchParams)
+    if (page <= 1) next.delete('page')
+    else next.set('page', String(page))
+    setSearchParams(next)
+  }
 
   return (
-    <div className="app-shell">
-      <SiteHeader />
-      <main className="page-content">
-        <section className="section-block">
-          <div className="section-head">
-            <h1>Search results</h1>
-            {keyword && <span>“{keyword}”</span>}
-          </div>
-
-          {isLoading ? (
-            <div className="search-status">Searching...</div>
-          ) : results.length === 0 ? (
-            <div className="search-status">No movies found for “{keyword}”.</div>
-          ) : (
-            <div className="movie-grid">
-              {results.map((movie) => <MovieCard key={movie.id} movie={movie} />)}
-            </div>
-          )}
-        </section>
-      </main>
-    </div>
+    <CatalogPage
+      title="Kết quả tìm kiếm"
+      description="Tìm phim theo tên"
+      subtitle={keyword ? `Kết quả cho “${keyword}”` : 'Tìm phim theo tên hoặc thể loại.'}
+      tag="TÌM KIẾM"
+      result={result}
+      requestedPage={requestedPage}
+      isLoading={isLoading}
+      hasError={hasError}
+      loadingText={`Đang tìm phim “${keyword}”...`}
+      errorText="Không thể tìm kiếm phim. Vui lòng thử lại."
+      emptyText={keyword ? `Không tìm thấy phim cho “${keyword}”.` : 'Nhập từ khóa vào ô tìm kiếm để bắt đầu.'}
+      paginationLabel="Trang kết quả tìm kiếm"
+      onPageChange={goToPage}
+    />
   )
 }

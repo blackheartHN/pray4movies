@@ -321,15 +321,15 @@ public class UpstreamMovieSource
         }
     }
 
-    public async Task<List<MovieDto>> SearchMoviesAsync(string keyword, int page = 1, int limit = 24)
+    public async Task<MoviePageDto> SearchMoviesAsync(string keyword, int page = 1, int limit = 24)
     {
-        if (string.IsNullOrWhiteSpace(keyword))
-        {
-            return [];
-        }
-
         page = Math.Max(page, 1);
         limit = Math.Clamp(limit, 1, 50);
+
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return new MoviePageDto([], 0, page, 1);
+        }
 
         try
         {
@@ -338,15 +338,15 @@ public class UpstreamMovieSource
             var response = await _httpClient.GetAsync(endpoint);
             if (!response.IsSuccessStatusCode)
             {
-                return [];
+                return new MoviePageDto([], 0, page, 1);
             }
 
             var payload = await response.Content.ReadAsStringAsync();
-            return TryExtractMovies(payload);
+            return TryExtractMoviePage(payload, page);
         }
         catch
         {
-            return [];
+            return new MoviePageDto([], 0, page, 1);
         }
     }
 

@@ -13,6 +13,7 @@ function getPaginationItems(currentPage, totalPages) {
 export default function CatalogPage({
   title,
   description,
+  subtitle,
   tag,
   result,
   requestedPage,
@@ -36,7 +37,7 @@ export default function CatalogPage({
             <div>
               <Link className="category-back-link" to="/">‹ Trang chủ</Link>
               <h1>{title}</h1>
-              <p>{result.totalItems > 0 ? `${result.totalItems} phim` : description}</p>
+              <p>{subtitle ?? (result.totalItems > 0 ? `${result.totalItems} phim` : description)}</p>
             </div>
             <span className="category-tag">{tag}</span>
           </div>

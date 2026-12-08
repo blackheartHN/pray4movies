@@ -88,14 +88,21 @@
 }
 
 .primary-btn {
-  background: linear-gradient(135deg, #ef4444, #f97316);
-  color: white;
+  background: linear-gradient(135deg, #5eead4, #14b8a6);
+  color: #062f2b;
+  border: 1px solid rgba(153,246,228,.72);
+  box-shadow: 0 12px 28px rgba(20,184,166,.22);
   border-radius: 999px;
   padding: 0.8rem 1.4rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.primary-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 16px 34px rgba(20,184,166,.30);
 }
 
 .ghost-btn {
@@ -168,13 +175,22 @@
   display: inline-block;
   margin-bottom: 16px;
   padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(94,234,212,.32);
   border-radius: 999px;
-  background: rgba(239, 68, 68, 0.14);
-  color: #fca5a5;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  background: rgba(45, 212, 191, 0.14);
+  color: #99f6e4;
+  box-shadow: 0 8px 20px rgba(20,184,166,.08);
+}
+
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #5eead4;
+  box-shadow: 0 0 10px rgba(94,234,212,.7);
+  vertical-align: 1px;
 }
 
 .hero-copy h1,

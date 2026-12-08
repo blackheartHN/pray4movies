@@ -4,6 +4,7 @@ import SearchBox from './SearchBox'
 import { getCategories } from '../services/movieApi'
 import { useAuth } from '../context/AuthContext'
 import './SiteHeader.css'
+import logoUrl from '../assets/logo.png'
 
 export default function SiteHeader({ compact = false }) {
   const menuRef = useRef(null)
@@ -65,13 +66,12 @@ export default function SiteHeader({ compact = false }) {
   return (
     <header className={`topbar${compact ? ' detail-topbar' : ''}${isScrolled ? ' is-scrolled' : ''}`}>
       <Link to="/" className="brand-wrap">
-        <div className="brand-mark">P</div>
-        <span>PRAY4MOVIES</span>
+        <img className="brand-logo" src={logoUrl} alt="Pray4Movies" width="1200" height="207" />
       </Link>
 
       {!compact && (
         <nav className="nav">
-          <Link to="/">Home</Link>
+          <Link to="/">Trang chủ</Link>
           <div className="nav-menu-wrap" ref={menuRef}>
             <button
               className={`nav-menu-trigger${categoriesOpen ? ' active' : ''}`}
@@ -80,7 +80,7 @@ export default function SiteHeader({ compact = false }) {
               aria-controls="genre-dropdown"
               onClick={() => setCategoriesOpen((open) => !open)}
             >
-              Categories <span className="nav-menu-chevron" aria-hidden="true" />
+              Thể loại <span className="nav-menu-chevron" aria-hidden="true" />
             </button>
             {categoriesOpen && (
               <div className="genre-dropdown" id="genre-dropdown">
@@ -91,13 +91,13 @@ export default function SiteHeader({ compact = false }) {
                     type="search"
                     value={genreQuery}
                     onChange={(event) => setGenreQuery(event.target.value)}
-                    placeholder="Search genres..."
-                    aria-label="Search genres"
+                    placeholder="Tìm thể loại..."
+                    aria-label="Tìm thể loại"
                   />
                 </label>
                 <div className="genre-dropdown-list">
                   {categoriesLoading ? (
-                    <p className="genre-dropdown-message">Loading genres...</p>
+                    <p className="genre-dropdown-message">Đang tải thể loại...</p>
                   ) : filteredCategories.length > 0 ? (
                     filteredCategories.map((category) => (
                       <Link key={category.slug} to={`/category/${category.slug}`} onClick={closeCategories}>
@@ -105,7 +105,7 @@ export default function SiteHeader({ compact = false }) {
                       </Link>
                     ))
                   ) : (
-                    <p className="genre-dropdown-message">No genres found.</p>
+                    <p className="genre-dropdown-message">Không tìm thấy thể loại.</p>
                   )}
                 </div>
               </div>

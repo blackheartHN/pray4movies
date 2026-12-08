@@ -15,7 +15,7 @@ export default function HeroSection({ movie }) {
       <img className="hero-backdrop" src={movie.backdropUrl || movie.image || movie.posterUrl} alt="" aria-hidden="true" fetchPriority="high" />
       <div className="hero-overlay" />
       <div className="hero-copy">
-        <span className="eyebrow">Mới cập nhật</span>
+        <span className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />Mới cập nhật</span>
         <h1>{movie.title}</h1>
         {movie.originName && <div className="hero-original-name">{movie.originName}</div>}
         {getPlainText(movie.description) && <p className="hero-introduction">{getPlainText(movie.description)}</p>}
@@ -29,11 +29,10 @@ export default function HeroSection({ movie }) {
           {Number.parseFloat(movie.tmdbRating || movie.rating) > 0 && <span>★ {movie.tmdbRating || movie.rating}</span>}
         </div>
         <div className="cta-row">
-          <Link to={`/watch/${movie.slug}`} className="primary-btn large"><span aria-hidden="true">▶</span> Xem ngay</Link>
-          <Link to={`/movie/${movie.slug}`} className="ghost-btn large"><span aria-hidden="true">ⓘ</span> Thông tin</Link>
+          <Link to={`/movie/${movie.slug}`} className="primary-btn large"><span aria-hidden="true">▶</span> Xem ngay</Link>
         </div>
       </div>
-      <div className="poster-badge">New</div>
+      <div className="poster-badge">Mới</div>
     </section>
   )
 }

@@ -8,12 +8,14 @@ export default function SearchBox() {
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState([])
   const [isOpen, setIsOpen] = useState(false)
+  const [hasSearched, setHasSearched] = useState(false)
 
   useEffect(() => {
     const keyword = query.trim()
     if (keyword.length < 2) {
       setSuggestions([])
       setIsOpen(false)
+      setHasSearched(false)
       return
     }
 
@@ -23,6 +25,7 @@ export default function SearchBox() {
         .then((data) => {
           setSuggestions(data)
           setIsOpen(true)
+          setHasSearched(true)
         })
         .catch((error) => {
           if (error.name !== 'AbortError') {
@@ -53,36 +56,56 @@ export default function SearchBox() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          onFocus={() => suggestions.length > 0 && setIsOpen(true)}
+          onFocus={() => hasSearched && setIsOpen(true)}
           onBlur={() => window.setTimeout(() => setIsOpen(false), 150)}
-          placeholder="Search movies..."
+          placeholder="Tìm phim..."
           className="search-input"
-          aria-label="Search movies"
+          aria-label="Tìm phim"
         />
-        <button type="submit" className="search-button">Search</button>
+        <button type="submit" className="search-button">Tìm</button>
       </form>
 
       {isOpen && (
         <div className="search-dropdown">
-          {suggestions.length === 0 ? (
-            <div className="search-empty">No suggestions found</div>
-          ) : suggestions.map((movie) => (
+          <div className="search-dropdown-head">
+            <span>Kết quả cho <em>“{query.trim()}”</em></span>
+            <span className="search-dropdown-count">{suggestions.length} phim</span>
+          </div>
+          <div className="search-dropdown-list">
+            {suggestions.length === 0 ? (
+              <div className="search-empty">
+                <span aria-hidden="true">⌕</span>
+                <strong>Không tìm thấy phim nào</strong>
+                <span>Thử từ khóa khác, ví dụ tên phim hoặc thể loại.</span>
+              </div>
+            ) : suggestions.map((movie) => (
+              <Link
+                key={movie.id}
+                to={`/movie/${movie.slug}`}
+                className="search-suggestion"
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                <div
+                  className="suggestion-poster"
+                  style={{ backgroundImage: `url(${movie.image || movie.posterUrl})` }}
+                />
+                <div className="suggestion-copy">
+                  <strong>{movie.title}</strong>
+                  <span>{[movie.year, movie.country || movie.genre].filter(Boolean).join(' · ')}</span>
+                </div>
+                <span className="suggestion-arrow" aria-hidden="true">→</span>
+              </Link>
+            ))}
+          </div>
+          {suggestions.length > 0 && (
             <Link
-              key={movie.id}
-              to={`/movie/${movie.slug}`}
-              className="search-suggestion"
+              to={`/search?q=${encodeURIComponent(query.trim())}`}
+              className="search-dropdown-foot"
               onMouseDown={(event) => event.preventDefault()}
             >
-              <div
-                className="suggestion-poster"
-                style={{ backgroundImage: `url(${movie.image || movie.posterUrl})` }}
-              />
-              <div className="suggestion-copy">
-                <strong>{movie.title}</strong>
-                <span>{movie.year} · {movie.genre}</span>
-              </div>
+              Xem tất cả kết quả cho “{query.trim()}”
             </Link>
-          ))}
+          )}
         </div>
       )}
     </div>

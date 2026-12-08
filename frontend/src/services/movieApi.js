@@ -6,6 +6,30 @@ async function getJson(path, signal) {
   return response.json()
 }
 
+export async function checkBackendHealth(signal, timeoutMs = 8000) {
+  const controller = new AbortController()
+  const abortCheck = () => controller.abort()
+  const timeoutId = window.setTimeout(abortCheck, timeoutMs)
+
+  if (signal) {
+    if (signal.aborted) controller.abort()
+    else signal.addEventListener('abort', abortCheck, { once: true })
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/health`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+    return response.ok
+  } catch {
+    return false
+  } finally {
+    window.clearTimeout(timeoutId)
+    if (signal) signal.removeEventListener('abort', abortCheck)
+  }
+}
+
 export function getLatestMovies(page = 1, signal) {
   return getJson(`/api/movies/latest?page=${page}`, signal)
 }
@@ -36,6 +60,18 @@ export function getSeriesMovies(page = 1, signal) {
 
 export function getSingleMovies(page = 1, signal) {
   return getJson(`/api/movies/phim-le?page=${page}`, signal)
+}
+
+export function getTvShows(page = 1, signal) {
+  return getJson(`/api/movies/tv-shows?page=${page}`, signal)
+}
+
+export function getAnimationMovies(page = 1, signal) {
+  return getJson(`/api/movies/hoat-hinh?page=${page}`, signal)
+}
+
+export function getTheaterMovies(page = 1, signal) {
+  return getJson(`/api/movies/phim-chieu-rap?page=${page}`, signal)
 }
 
 

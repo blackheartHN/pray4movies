@@ -32,7 +32,6 @@ export default function HeroSection({ movie }) {
           <Link to={`/movie/${movie.slug}`} className="primary-btn large"><span aria-hidden="true">▶</span> Xem ngay</Link>
         </div>
       </div>
-      <div className="poster-badge">Mới</div>
     </section>
   )
 }

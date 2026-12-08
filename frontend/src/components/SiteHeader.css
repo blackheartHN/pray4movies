@@ -55,7 +55,7 @@
 .nav {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: clamp(12px, 1.2vw, 20px);
   color: rgba(255, 255, 255, 0.75);
 }
 
@@ -73,6 +73,7 @@
   color: inherit;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: color .18s ease;
 }
@@ -106,7 +107,7 @@
 .account-header-link { min-height: 38px; display: inline-flex; align-items: center; padding: 0 13px; border: 1px solid rgba(94,234,212,.28); border-radius: 999px; color: #ccfbf1; background: rgba(15,23,42,.66); font-size: .78rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .account-header-link:hover { border-color: #5eead4; background: rgba(45,212,191,.10); }
 
-@media (max-width: 900px) {
+@media (max-width: 1399px) {
   .topbar { flex-wrap: wrap; gap: 12px 18px; }
   .nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; }
 }

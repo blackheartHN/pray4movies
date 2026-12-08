@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import CatalogPage from '../components/CatalogPage'
 import SiteHeader from '../components/SiteHeader'
-import { getSeriesMovies, getSingleMovies } from '../services/movieApi'
+import { getAnimationMovies, getSeriesMovies, getSingleMovies, getTheaterMovies, getTvShows } from '../services/movieApi'
 
 const movieTypes = {
   'phim-le': { title: 'Phim Lẻ', description: 'Phim điện ảnh', getMovies: getSingleMovies },
   'phim-bo': { title: 'Phim Bộ', description: 'Phim bộ và phim đang phát sóng', getMovies: getSeriesMovies },
+  'tv-shows': { title: 'TV Shows', description: 'Chương trình truyền hình được tuyển chọn', getMovies: getTvShows },
+  'hoat-hinh': { title: 'Hoạt Hình', description: 'Phim hoạt hình mới nhất', getMovies: getAnimationMovies },
+  'phim-chieu-rap': { title: 'Phim Chiếu Rạp', description: 'Phim chiếu rạp mới nhất', getMovies: getTheaterMovies },
 }
 
 export default function MovieTypePage() {

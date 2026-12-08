@@ -210,7 +210,7 @@ public class UpstreamMovieSource
     public async Task<MoviePageDto> GetMoviesByTypeAsync(string type, int page = 1)
     {
         page = Math.Max(page, 1);
-        if (type is not ("phim-bo" or "phim-le"))
+        if (type is not ("phim-bo" or "phim-le" or "tv-shows" or "hoat-hinh" or "phim-chieu-rap"))
             return new MoviePageDto([], 0, page, 1);
 
         try

@@ -243,18 +243,6 @@
   box-shadow: 0 24px 50px rgba(15, 23, 42, 0.55);
 }
 
-.poster-badge {
-  position: absolute;
-  right: 18px;
-  top: 18px;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #fbbf24;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 0.55rem 0.8rem;
-}
-
 .section-block {
   margin-top: 18px;
   padding-top: 10px;

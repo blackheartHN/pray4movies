@@ -100,6 +100,15 @@ app.MapGet("/api/movies/phim-bo", async (int? page, UpstreamMovieSource upstream
 app.MapGet("/api/movies/phim-le", async (int? page, UpstreamMovieSource upstreamMovieSource) =>
     TypedResults.Ok(await upstreamMovieSource.GetMoviesByTypeAsync("phim-le", page ?? 1)));
 
+app.MapGet("/api/movies/tv-shows", async (int? page, UpstreamMovieSource upstreamMovieSource) =>
+    TypedResults.Ok(await upstreamMovieSource.GetMoviesByTypeAsync("tv-shows", page ?? 1)));
+
+app.MapGet("/api/movies/hoat-hinh", async (int? page, UpstreamMovieSource upstreamMovieSource) =>
+    TypedResults.Ok(await upstreamMovieSource.GetMoviesByTypeAsync("hoat-hinh", page ?? 1)));
+
+app.MapGet("/api/movies/phim-chieu-rap", async (int? page, UpstreamMovieSource upstreamMovieSource) =>
+    TypedResults.Ok(await upstreamMovieSource.GetMoviesByTypeAsync("phim-chieu-rap", page ?? 1)));
+
 app.MapGet("/api/movies/search", async (string? keyword, int? page, int? limit, UpstreamMovieSource upstreamMovieSource) =>
     TypedResults.Ok(await upstreamMovieSource.SearchMoviesAsync(keyword ?? string.Empty, page ?? 1, limit ?? 24)));
 

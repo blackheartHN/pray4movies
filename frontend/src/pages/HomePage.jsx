@@ -6,7 +6,7 @@ import HeroSection from '../components/Homepage/HeroSection'
 import LandscapeMoviesSection from '../components/Homepage/LandscapeMoviesSection'
 import MovieSection from '../components/Homepage/MovieSection'
 import RankingsSection from '../components/Homepage/RankingsSection'
-import { getCategories, getCountries, getLatestMovies, getMovieDetail, getMoviesByCategory, getMoviesByCountry, getSeriesMovies, getSingleMovies, getTrendingMovies } from '../services/movieApi'
+import { getCategories, getCountries, getLatestMovies, getMovieDetail, getMoviesByCategory, getMoviesByCountry, getSeriesMovies, getSingleMovies, getTheaterMovies, getTrendingMovies } from '../services/movieApi'
 import './HomePage.css'
 
 const popularGenresFallback = [
@@ -36,10 +36,12 @@ export default function HomePage() {
   const [singleMovies, setSingleMovies] = useState([])
   const [animeMovies, setAnimeMovies] = useState([])
   const [koreanMovies, setKoreanMovies] = useState([])
+  const [theaterMovies, setTheaterMovies] = useState([])
   const [isSeriesLoading, setIsSeriesLoading] = useState(true)
   const [isSingleLoading, setIsSingleLoading] = useState(true)
   const [isAnimeLoading, setIsAnimeLoading] = useState(true)
   const [isKoreanLoading, setIsKoreanLoading] = useState(true)
+  const [isTheaterLoading, setIsTheaterLoading] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -122,6 +124,15 @@ export default function HomePage() {
         if (!controller.signal.aborted) setIsSeriesLoading(false)
       })
 
+    getTheaterMovies(1, controller.signal)
+      .then((data) => setTheaterMovies(data.items || []))
+      .catch((error) => {
+        if (error.name !== 'AbortError') setTheaterMovies([])
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsTheaterLoading(false)
+      })
+
     getTrendingMovies(controller.signal)
       .then(setTrendingMovies)
       .catch((error) => {
@@ -172,6 +183,8 @@ export default function HomePage() {
                 <FeaturedMoviesSection title="Phim mới nhất" movies={movies} />
 
                 <BrowseTilesSection title="Phim theo quốc gia" items={featuredCountries} variant="country" />
+
+                <FeaturedMoviesSection title="Phim chiếu rạp" movies={theaterMovies} isLoading={isTheaterLoading} loadingText="Đang tải phim chiếu rạp..." />
 
                 <RankingsSection trendingMovies={trendingMovies} topRatedMovies={topRatedMovies} />
 

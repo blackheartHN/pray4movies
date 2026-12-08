@@ -72,6 +72,10 @@ export default function SiteHeader({ compact = false }) {
       {!compact && (
         <nav className="nav">
           <Link to="/">Trang chủ</Link>
+          <Link to="/movies/phim-le">Phim lẻ</Link>
+          <Link to="/movies/phim-bo">Phim bộ</Link>
+          <Link to="/movies/tv-shows">TV Shows</Link>
+          <Link to="/movies/hoat-hinh">Hoạt hình</Link>
           <div className="nav-menu-wrap" ref={menuRef}>
             <button
               className={`nav-menu-trigger${categoriesOpen ? ' active' : ''}`}

@@ -2,10 +2,6 @@ import logoUrl from '../assets/logo.png'
 import './AppBootLoader.css'
 
 export default function AppBootLoader({ state = 'waking', onRetry }) {
-  if (state === 'checking') {
-    return <div className="boot-loader boot-loader--quiet" aria-hidden="true" />
-  }
-
   const isError = state === 'error'
 
   return (

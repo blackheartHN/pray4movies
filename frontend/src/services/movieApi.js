@@ -30,6 +30,58 @@ export async function checkBackendHealth(signal, timeoutMs = 8000) {
   }
 }
 
+const HOMEPAGE_PREFETCH_TTL_MS = 90 * 1000
+let homepagePrefetch = null
+
+// Peek at a successful warmup payload without clearing it (safe to call during render).
+export function peekHomepagePrefetch() {
+  if (!homepagePrefetch) return null
+  if (Date.now() - homepagePrefetch.at > HOMEPAGE_PREFETCH_TTL_MS) {
+    homepagePrefetch = null
+    return null
+  }
+  return homepagePrefetch.data
+}
+
+// Read the warmup payload once so a page never issues the same request again.
+export function consumeHomepagePrefetch() {
+  const data = peekHomepagePrefetch()
+  if (data) homepagePrefetch = null
+  return data
+}
+
+// Warm the data path (not just /api/health) so the first page render is not cold.
+// Always resolves and never throws; a failed warmup must not block the app.
+export async function warmBackend(signal, timeoutMs = 15000) {
+  const controller = new AbortController()
+  const abortWarmup = () => controller.abort()
+  const timeoutId = window.setTimeout(abortWarmup, timeoutMs)
+
+  if (signal) {
+    if (signal.aborted) controller.abort()
+    else signal.addEventListener('abort', abortWarmup, { once: true })
+  }
+
+  try {
+    const [latestResult] = await Promise.allSettled([
+      getLatestMovies(1, controller.signal),
+      getCategories(controller.signal),
+      getCountries(controller.signal),
+    ])
+
+    if (latestResult.status === 'fulfilled' && Array.isArray(latestResult.value)) {
+      homepagePrefetch = { data: latestResult.value, at: Date.now() }
+      return true
+    }
+    return false
+  } catch {
+    return false
+  } finally {
+    window.clearTimeout(timeoutId)
+    if (signal) signal.removeEventListener('abort', abortWarmup)
+  }
+}
+
 export function getLatestMovies(page = 1, signal) {
   return getJson(`/api/movies/latest?page=${page}`, signal)
 }

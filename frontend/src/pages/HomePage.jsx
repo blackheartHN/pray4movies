@@ -6,7 +6,7 @@ import HeroSection from '../components/Homepage/HeroSection'
 import LandscapeMoviesSection from '../components/Homepage/LandscapeMoviesSection'
 import MovieSection from '../components/Homepage/MovieSection'
 import RankingsSection from '../components/Homepage/RankingsSection'
-import { getCategories, getCountries, getLatestMovies, getMovieDetail, getMoviesByCategory, getMoviesByCountry, getSeriesMovies, getSingleMovies, getTheaterMovies, getTrendingMovies } from '../services/movieApi'
+import { consumeHomepagePrefetch, getCategories, getCountries, getLatestMovies, getMovieDetail, getMoviesByCategory, getMoviesByCountry, getSeriesMovies, getSingleMovies, getTheaterMovies, getTrendingMovies, peekHomepagePrefetch } from '../services/movieApi'
 import './HomePage.css'
 
 const popularGenresFallback = [
@@ -27,7 +27,8 @@ const featuredCountriesFallback = [
 ]
 
 export default function HomePage() {
-  const [movies, setMovies] = useState([])
+  const [prefetchedMovies] = useState(peekHomepagePrefetch)
+  const [movies, setMovies] = useState(prefetchedMovies ?? [])
   const [featuredMovieDetail, setFeaturedMovieDetail] = useState(null)
   const [categories, setCategories] = useState([])
   const [countries, setCountries] = useState([])
@@ -42,27 +43,39 @@ export default function HomePage() {
   const [isAnimeLoading, setIsAnimeLoading] = useState(true)
   const [isKoreanLoading, setIsKoreanLoading] = useState(true)
   const [isTheaterLoading, setIsTheaterLoading] = useState(true)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(prefetchedMovies === null)
 
   useEffect(() => {
     const controller = new AbortController()
 
-    getLatestMovies(1, controller.signal)
-      .then((data) => {
-        setMovies(data)
-        if (data.length > 0) {
-          getMovieDetail(data[0].slug, controller.signal)
-            .then(setFeaturedMovieDetail)
-            .catch((error) => {
-              if (error.name !== 'AbortError') setFeaturedMovieDetail(null)
-            })
-        }
-      })
-      .catch((error) => {
-        console.error('Movie fetch failed:', error)
-        setMovies([])
-      })
-      .finally(() => setIsLoading(false))
+    const prefetched = consumeHomepagePrefetch()
+
+    if (prefetched) {
+      if (prefetched.length > 0) {
+        getMovieDetail(prefetched[0].slug, controller.signal)
+          .then(setFeaturedMovieDetail)
+          .catch((error) => {
+            if (error.name !== 'AbortError') setFeaturedMovieDetail(null)
+          })
+      }
+    } else {
+      getLatestMovies(1, controller.signal)
+        .then((data) => {
+          setMovies(data)
+          if (data.length > 0) {
+            getMovieDetail(data[0].slug, controller.signal)
+              .then(setFeaturedMovieDetail)
+              .catch((error) => {
+                if (error.name !== 'AbortError') setFeaturedMovieDetail(null)
+              })
+          }
+        })
+        .catch((error) => {
+          console.error('Movie fetch failed:', error)
+          setMovies([])
+        })
+        .finally(() => setIsLoading(false))
+    }
 
     getCategories(controller.signal)
       .then(setCategories)

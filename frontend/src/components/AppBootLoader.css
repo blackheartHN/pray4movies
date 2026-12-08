@@ -11,11 +11,7 @@
   color: #f8fafc;
 }
 
-.boot-loader--quiet {
-  background: #09090f;
-}
-
-.boot-loader:not(.boot-loader--quiet) {
+.boot-loader {
   animation: boot-loader-fade 0.3s ease both;
 }
 
@@ -117,7 +113,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boot-loader:not(.boot-loader--quiet) { animation: none; }
+  .boot-loader { animation: none; }
   .boot-loader-spinner { animation-duration: 2.4s; }
   .boot-loader-text { animation: none; opacity: 1; }
 }
